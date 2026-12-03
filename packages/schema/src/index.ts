@@ -319,12 +319,13 @@ export interface FactorMeta {
  * qualifier the design states (e.g. `in realization`).
  */
 export interface Entry<D extends string = string> {
-  /** The catalog value, body `'<term> ≜ <precising definition>'`. */
+  /** The catalog value, body `'<term> ≜ <precising definition>'`. Read by the agent itself, in its profile every session. */
   readonly value: Value<D>;
+  /** How firmly the value holds. Read by the agent itself, in its profile every session. */
   readonly level: EnforcementLevel | null;
-  /** The slot it fills, for arity `slots`. */
+  /** The slot it fills, for arity `slots`. Read by the agent itself, in its profile every session. */
   readonly slot?: string;
-  /** A qualifier the design states, e.g. `in realization`. */
+  /** A qualifier the design states, e.g. `in realization`. Read by the agent itself, in its profile every session. */
   readonly note?: string;
 }
 
@@ -481,18 +482,30 @@ export const kebabToCamel = <S extends string>(s: S): KebabToCamel<S> =>
  * relying on implicit-index-signature inference.
  */
 export interface Agent {
-  /** The agent's name (its module / deploy identity). */
+  /**
+   * The agent's name (its module / deploy identity). Read by the product owner
+   * launching the agent, by agents dispatching it, and by the agent itself, in the
+   * heading of its profile.
+   */
   readonly name: string;
-  /** The human-read one-line selection bound → Target frontmatter
-   *  `description:` the subagent-router reads (not the model-read term). */
+  /**
+   * The one line that says what the agent is. Read by the product owner in the
+   * harness's agent definition, by each agent choosing whom to dispatch (the
+   * dispatch listing's line), and by the agent itself, under the heading of its
+   * profile.
+   */
   readonly description: string;
-  /** The emoji·hue mark (drives color) — data, not a value. `null` ⇒ none. */
+  /**
+   * The emoji·hue mark (drives color) — data, not a value. `null` ⇒ none. Read by
+   * the product owner, in the status line of a launched agent, and by the agent
+   * itself, in the heading of its profile.
+   */
   readonly mark: Mark | null;
-  /** RESERVED for ipseic agents; always empty. */
+  /** RESERVED for ipseic agents; always empty. Read by no one. */
   readonly key: null;
   /**
    * OPTIONAL — the term of the role this agent HOLDS. Absent ⇒ the agent holds
-   * none.
+   * none. Read by the harness, which checks it against the agent's name.
    *
    * NOT A FACTOR READ, and that is the reason it is a field. The canon may state
    * a role as one of its factors, but the projector is contractually blind to
@@ -503,7 +516,8 @@ export interface Agent {
   /**
    * OPTIONAL — the terms of the model tier and thinking effort this agent runs
    * at, copied by the canon's own fold from its model factor. Absent ⇒ the
-   * host's default. A harness binds it through a model role named for the agent.
+   * host's default. Read by the harness, which binds it through a model role named
+   * for the agent.
    */
   readonly routing?: { readonly tier: string; readonly effort: string };
   /**
@@ -512,19 +526,22 @@ export interface Agent {
    * it returns. Copied by the canon's own fold from the contracts its assignment
    * and deliverable values carry. Absent ⇒ its handoff is free text.
    *
-   * A harness binds the deliverable as its own output schema and shows the
-   * assignment form to a session that may dispatch the agent.
+   * Read by the harness, which binds the deliverable as its own output schema and
+   * checks each handoff against it. The assignment form is also read by a session
+   * that may dispatch the agent, where the harness shows it; the deliverable is also
+   * read by the agent itself, field by field in its profile.
    */
   readonly contract?: AgentContract;
   /**
    * OPTIONAL — that this agent runs in a git worktree of its own. Absent ⇒ it runs
    * where its dispatcher does.
    *
-   * A DECLARATION, NOT A TEACHING. How an agent uses a worktree is its own
-   * competence and nothing it reads need explain it; what this states is only that
-   * the HARNESS starts the agent in one, so the rule does not depend on the agent
-   * remembering to follow it. The value names the kind of isolation rather than a
-   * flag, so a canon that later needs another kind adds a member, not a field.
+   * Read by the harness alone. A DECLARATION, NOT A TEACHING. How an agent uses a
+   * worktree is its own competence and nothing it reads need explain it; what this
+   * states is only that the HARNESS starts the agent in one, so the rule does not
+   * depend on the agent remembering to follow it. The value names the kind of
+   * isolation rather than a flag, so a canon that later needs another kind adds a
+   * member, not a field.
    *
    * A HARNESS whose agent definition can start an agent in a worktree of its own
    * carries it natively — claude as the subagent `isolation` field. A harness with
@@ -535,19 +552,20 @@ export interface Agent {
    * OPTIONAL — the PROTECTED PATHS this agent writes. Copied by the canon's own fold
    * from the paths its action-scope values reserve. Absent ⇒ none.
    *
-   * A path any agent declares here is protected: written only by the agents
-   * declaring it, and read by every agent. A HARNESS that can judge a session's
-   * tool calls refuses a write to it by any other agent's session, telling the
-   * session the path's own {@link ProtectedPath.refusal}.
+   * Read by the harness, which judges each session's tool calls against it. A path
+   * any agent declares here is protected: written only by the agents declaring it,
+   * and read by every agent. A HARNESS that can judge a session's tool calls refuses
+   * a write to it by any other agent's session, telling that session the path's own
+   * {@link ProtectedPath.refusal}.
    */
   readonly writes?: readonly ProtectedPath[];
 }
 
 /** A path some agents alone write: what a harness refuses to every other agent. */
 export interface ProtectedPath {
-  /** A directory relative to the repository root, ending in `/`. */
+  /** A directory relative to the repository root, ending in `/`. Read by the harness, which judges each tool call against it. */
   readonly path: string;
-  /** What a refused write is told: whose the path is and how to have it changed. */
+  /** What a refused write is told: whose the path is and how to have it changed. Read by the agent whose write is refused, in its session. */
   readonly refusal: string;
 }
 
