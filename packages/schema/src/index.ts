@@ -331,9 +331,18 @@ export interface Entry<D extends string = string> {
    * not rendered.
    */
   readonly level: EnforcementLevel | null;
-  /** The slot it fills, for arity `slots`. Read by the agent itself, in its profile, before the value. */
+  /**
+   * The slot it fills, for arity `slots`. Read by the agent itself, in its profile,
+   * before the value, where its factor is projected as text; a `binding` factor's
+   * slot (the model's tier and effort) is read by the canon's fold, which compiles it
+   * into the agent's routing, and no agent reads it.
+   */
   readonly slot?: string;
-  /** A qualifier the design states, e.g. `in realization`. Read by the agent itself, in its profile, beside the value. */
+  /**
+   * A qualifier the design states, e.g. `in realization`. Read by the agent itself,
+   * in its profile, beside the value, where its factor is projected as text; no agent
+   * reads a `binding` factor's note.
+   */
   readonly note?: string;
 }
 
