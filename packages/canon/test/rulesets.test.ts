@@ -12,7 +12,7 @@ describe('canon rulesets', () => {
     expect(RULESETS.map((r) => r.name)).toEqual([
       'behaviour-driven-development',
       'context-engineering',
-      'gitflow',
+      'integration-branch',
       'conventional-commits',
       'commit-discipline',
       'established-libraries',

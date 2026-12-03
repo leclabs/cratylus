@@ -9,13 +9,15 @@ afterEach(() => {
   h = undefined;
 });
 
-it('behaviour-driven-development/integration-branch: gitflow integrates into the branch the project names', () => {
+it("behaviour-driven-development/integration-branch: integrates into the remote's default branch unless the project names another", () => {
   h = host();
-  success(h.command(['install', '--harness', 'omp', '--rules', 'gitflow']));
+  success(
+    h.command(['install', '--harness', 'omp', '--rules', 'integration-branch']),
+  );
   const rules = join(h.home, '.cratylus/omp/rules');
-  expect(readdirSync(rules)).toEqual(['gitflow-adopted.md']);
-  const text = readFileSync(join(rules, 'gitflow-adopted.md'), 'utf8');
-  expect(text.replace(/^---\n[\s\S]*?\n---\n/, '')).toContain(
-    "its integration branch `develop` unless the project's AGENTS.md names another; a missing one is escalated to the product owner.",
+  expect(readdirSync(rules)).toEqual(['integration-branch.md']);
+  const text = readFileSync(join(rules, 'integration-branch.md'), 'utf8');
+  expect(text.replace(/^---\n[\s\S]*?\n---\n/, '').trim()).toBe(
+    "The integration branch is the remote's default branch, unless the project's context names another; with neither, it is escalated to the product owner.",
   );
 });
