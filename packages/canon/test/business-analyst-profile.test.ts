@@ -8,6 +8,7 @@ import type { FactorMeta } from '@cratylus/schema';
 import { describe, expect, it } from 'vitest';
 import { backbrief } from '../src/factors/deliverable/backbrief.js';
 import { domainModel } from '../src/factors/memory/domain-model.js';
+import { issueTracker } from '../src/factors/memory/issue-tracker.js';
 import { cratylicContextDesign } from '../src/factors/procedure/cratylic-context-design.js';
 import { rectificationOfNames } from '../src/factors/procedure/rectification-of-names.js';
 import { cratylism } from '../src/factors/stance/cratylism.js';
@@ -35,7 +36,7 @@ const decided: Record<string, [string, (line: string) => boolean]> = {
   ],
   ...Object.fromEntries(
     Object.entries({
-      memory: { domainModel },
+      memory: { domainModel, issueTracker },
       procedure: { cratylicContextDesign, rectificationOfNames },
       stance: { cratylism, greenField },
       deliverable: { backbrief },
