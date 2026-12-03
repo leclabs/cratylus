@@ -72,8 +72,9 @@
 // installation raises one short of the team's, the setting absent included, to exactly
 // the team's in the host's own settings and names the edit; a depth at or past the
 // team's, or unlimited, is left and nothing is said. It asks nothing, and records
-// nothing as cratylus's, so upgrade and uninstall leave the setting as it stands. A
-// settings file it cannot safely extend is left and named as a warning. A project
+// nothing as cratylus's, so uninstall leaves the setting as it stands; an upgrade, being
+// an install, raises a depth lowered since. A settings file it cannot safely extend is
+// left and named as a warning. A project
 // installation writes no setting: it reads the project's over the user's and, where
 // the depth in effect falls short, names raising it as a next step.
 

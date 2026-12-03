@@ -54,7 +54,8 @@ export interface RaiseDispatchDepthOpts {
  *   - `kept`    — it is already the team's or more, or unlimited: nothing was written.
  *                 `found` is the depth in effect (the harness's default where unset).
  *   - `raised`  — it was short and is now the team's (under `dry`, would be). `from` is
- *                 the value the file held, `undefined` where it set none.
+ *                 the value the file sets as the harness reads it, `undefined` where it
+ *                 sets none.
  *   - `refused` — it is short and the file cannot safely be extended: nothing was
  *                 written, and `reason` says why.
  */
@@ -141,7 +142,7 @@ function raise(
   return {
     state: 'raised',
     path,
-    from: plan.from,
+    from: set,
     to: depth,
     wrote: opts.dry !== true,
   };

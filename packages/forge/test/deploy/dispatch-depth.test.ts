@@ -224,6 +224,14 @@ describe('raiseDispatchDepth on a YAML file', () => {
     });
   });
 
+  it('says the depth it raised from as the harness reads it, a merge key’s included', () => {
+    const file = config(
+      'base: &base\n  maxRecursionDepth: 0\ntask:\n  <<: *base\n',
+    );
+    expect(raise(file)).toMatchObject({ state: 'raised', from: 0, to: 2 });
+    expect(readDispatchDepth(file, HOST.setting)).toBe(2);
+  });
+
   it('refuses, with the error’s message, a config it cannot read', () => {
     const file = config('theme: dark\n');
     rmSync(file);
