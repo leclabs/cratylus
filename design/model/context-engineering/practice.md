@@ -8,4 +8,4 @@ Adopted by name in a project's conventions, each role's participation included
 
 Given cratylus's rulesets
 When install offers them
-Then the behaviour-driven-development and conventional-commits rulesets each adopt their practice by its name
+Then the behaviour-driven-development, integration-branch and conventional-commits rulesets each adopt their practice by its name
