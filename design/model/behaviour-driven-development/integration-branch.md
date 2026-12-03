@@ -1,11 +1,12 @@
 # integration branch
 
-develop, or as the project's AGENTS.md names it; a missing one escalated to the product owner
+The remote's default branch, unless the project's context names another; with neither, escalated to the product owner
 
 ## Examples
 
-### gitflow integrates into the branch the project names
+### integrates into the remote's default branch unless the project names another
 
-Given the gitflow ruleset
+Given the integration-branch ruleset
 When its rule is read
-Then it integrates into develop, or the branch the project's AGENTS.md names
+Then it integrates into the remote's default branch, or the branch the project's context names
+And with neither, it escalates to the product owner
