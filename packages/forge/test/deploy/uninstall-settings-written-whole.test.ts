@@ -4,6 +4,7 @@
 // uninstall carries on; a settings file that cannot be read is left and named alike.
 
 import {
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -37,7 +38,11 @@ vi.mock('node:fs', async (importOriginal) => {
 });
 
 import { adapterByName } from '../../src/adapters/registry/index.js';
+import { runInstall } from '../../src/cli/commands/install.js';
 import { runUninstall } from '../../src/cli/commands/uninstall.js';
+import type { ProjectablePlugin } from '../../src/project/index.js';
+import { FIXTURE_MANIFEST } from '../fixture-manifest.js';
+import { fixtureAgentSource } from './helpers.js';
 
 const roots: string[] = [];
 let home: string;
@@ -59,6 +64,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   disk.full = false;
+  vi.unstubAllEnvs();
   vi.restoreAllMocks();
   for (const r of roots) rmSync(r, { recursive: true, force: true });
   roots.length = 0;
@@ -148,5 +154,91 @@ describe('the status line install placed in an earlier layout’s settings', () 
     expect(readdirSync(dirname(file))).toEqual([rel.split('/').pop()]);
     expect(out).toContain(file);
     expect(out).toContain('disk full mid-way');
+  });
+});
+
+describe('the shared agent runtime config an earlier layout wrote into', () => {
+  const HOST_KEYS = { theme: 'dark', events: { custom: 1 } };
+  const WITH_STANZA = {
+    ...HOST_KEYS,
+    harnesses: { omp: { a: 1 }, other: { b: 2 } },
+  };
+  const json = (doc: unknown) => `${JSON.stringify(doc, null, 2)}\n`;
+  /** The runtime config at `$AGENT_RUNTIME_CONFIG`, the record of an earlier install
+   *  that kept none of its digests, so every part of omp's is its to take out. */
+  function runtimeConfig(text?: string): string {
+    const file = join(home, '..', 'shared', 'runtime.json');
+    mkdirSync(dirname(file), { recursive: true });
+    if (text !== undefined) writeFileSync(file, text);
+    vi.stubEnv('AGENT_RUNTIME_CONFIG', file);
+    record({});
+    return file;
+  }
+
+  it('has omp’s stanza taken out by replacing the file whole, the host’s keys and the other harness’s stanza kept', () => {
+    const file = runtimeConfig(json(WITH_STANZA));
+    expect(runUninstall({ harness: 'omp', home })).toBe(0);
+    expect(readFileSync(file, 'utf8')).toBe(
+      json({ ...HOST_KEYS, harnesses: { other: { b: 2 } } }),
+    );
+  });
+
+  it('stands, the file intact, where the write fails mid-way, and the report names why', () => {
+    const text = json(WITH_STANZA);
+    const file = runtimeConfig(text);
+    disk.full = true;
+    runUninstall({ harness: 'omp', home });
+    disk.full = false;
+    expect(readFileSync(file, 'utf8')).toBe(text);
+    expect(readdirSync(dirname(file))).toEqual(['runtime.json']);
+    expect(out).toContain(file);
+    expect(out).toContain('disk full mid-way');
+    expect(out).not.toMatch(/removed(.|\n)*harnesses\.omp/);
+  });
+
+  it('goes whole where nothing is left in it', () => {
+    const file = runtimeConfig(json({ harnesses: { omp: { a: 1 } } }));
+    expect(runUninstall({ harness: 'omp', home })).toBe(0);
+    expect(existsSync(file)).toBe(false);
+  });
+
+  it('is left, and named, where it cannot be read, the uninstall carrying on', () => {
+    const file = join(home, '..', 'shared', 'runtime.json');
+    mkdirSync(file, { recursive: true });
+    runtimeConfig();
+    expect(runUninstall({ harness: 'omp', home })).toBe(0);
+    expect(statSync(file).isDirectory()).toBe(true);
+    expect(out).toContain(file);
+    expect(out).toContain('EISDIR');
+  });
+
+  it('is never written by an install, whatever state it is in', async () => {
+    const dir = join(home, '..', 'shared');
+    const unreadable = join(dir, 'runtime.json');
+    mkdirSync(unreadable, { recursive: true });
+    vi.stubEnv('AGENT_RUNTIME_CONFIG', unreadable);
+    const agents = mkdtempSync(join(dir, 'agents-'));
+    writeFileSync(
+      join(agents, 'alpha.ts'),
+      fixtureAgentSource('alpha', {
+        routing: { tier: 'frontier', effort: 'high' },
+      }),
+    );
+    const plugin: ProjectablePlugin = {
+      name: 'runtime-config-fixture',
+      manifest: FIXTURE_MANIFEST,
+      agents,
+    };
+    mkdirSync(join(home, '..', 'cwd'), { recursive: true });
+    expect(
+      await runInstall({
+        harness: 'omp',
+        home,
+        cwd: join(home, '..', 'cwd'),
+        canon: plugin as never,
+      }),
+    ).toBe(0);
+    expect(statSync(unreadable).isDirectory()).toBe(true);
+    expect(readdirSync(unreadable)).toEqual([]);
   });
 });
