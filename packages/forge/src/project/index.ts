@@ -85,6 +85,8 @@ export interface ProjectablePlugin {
   readonly manifest?: FactorManifest;
   /** WHICH rulesets this plugin offers (`AgentPlugin.rulesets`). */
   readonly rulesets?: readonly Ruleset[];
+  /** The generations of dispatch this plugin's team needs (`AgentPlugin.dispatchDepth`). */
+  readonly dispatchDepth?: number;
 }
 
 export interface ProjectOpts {
@@ -178,6 +180,10 @@ export interface ProjectedTree extends ProjectReport {
    *  rules: what an install offers, whole or rule by rule. Empty when the set
    *  declares none. Reported whether or not a render named any rule. */
   readonly rulesets: readonly OfferedRuleset[];
+  /** The generations of dispatch the plugin set's team needs of the harness: the
+   *  deepest a plugin declares, 0 where none does. What an install raises a shorter
+   *  harness setting to, and a session names a shorter one against. */
+  readonly dispatchDepth: number;
 }
 
 /** A declared ruleset as an install offers it: whole, rule by rule, or not at all. */
@@ -418,6 +424,11 @@ export async function projectPluginSet(
   // name that is no offered rule is refused here, before a byte is rendered.
   const rulesets = declaredRulesets(opts.plugins, log);
   const chosenRules = selectRules(opts.rules ?? [], rulesets);
+  // THE TEAM'S DISPATCH DEPTH: the deepest a plugin of the set declares.
+  const dispatchDepth = Math.max(
+    0,
+    ...opts.plugins.map((p) => p.dispatchDepth ?? 0),
+  );
 
   let agents = 0;
   const agentNames: string[] = [];
@@ -586,7 +597,7 @@ export async function projectPluginSet(
 
   // THE CAPABILITY INTERFACE: what offers the runtime's capabilities as tools,
   // staged by scope as the agent surface is.
-  for (const s of opts.adapter.capabilitySurface?.() ?? []) {
+  for (const s of opts.adapter.capabilitySurface?.(dispatchDepth) ?? []) {
     const path = join(
       ENFORCING_STAGE_DIR,
       s.scope ?? SESSION_SCOPE,
@@ -764,6 +775,7 @@ export async function projectPluginSet(
     agentModels,
     personas: [...personas].sort(),
     unisolated: [...unisolated].sort(),
+    dispatchDepth,
     rulesets: rulesets.map((r) => ({
       name: r.name,
       description: r.description,

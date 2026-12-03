@@ -674,6 +674,16 @@ export interface AgentPlugin extends Layout {
    * later plugin's ruleset of the same name replaces an earlier one's.
    */
   readonly rulesets?: readonly Ruleset[];
+  /**
+   * The GENERATIONS OF DISPATCH the plugin's team needs of the harness: how many
+   * levels deep one agent's dispatch of another goes, counted from the session that
+   * dispatches first. Absent ⇒ none needed.
+   *
+   * It rides the plugin as `rulesets` does: how deep the team dispatches is the
+   * canon's to say, and the projector receives it as data. Plugins compose: the
+   * deepest a plugin of the set declares.
+   */
+  readonly dispatchDepth?: number;
 }
 
 /**

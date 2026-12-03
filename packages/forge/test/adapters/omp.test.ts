@@ -723,7 +723,7 @@ const OFFERED: readonly string[] = ['standIn', ...OMP_CAPABILITY_TOOLS];
  *  but the version skew is composed from the command's explanation alone, so a
  *  stand-in capability exercises that composition whichever the adapter offers. */
 function withStandIn(): string {
-  const content = ompCapabilityExtensions()[0]?.content ?? '';
+  const content = ompCapabilityExtensions(2)[0]?.content ?? '';
   const declared = `const CAPABILITIES: readonly string[] = ${JSON.stringify(OMP_CAPABILITY_TOOLS)};`;
   expect(content).toContain(declared);
   return content.replace(
@@ -783,7 +783,7 @@ describe('omp tool definitions', () => {
   }
 
   it('emits ONE module, named for cratylus, placed where a plain omp loads it', () => {
-    const surface = ompHarnessAdapter.capabilitySurface?.() ?? [];
+    const surface = ompHarnessAdapter.capabilitySurface?.(2) ?? [];
     expect(surface.map((s) => [s.scope, s.filename])).toEqual([
       [SESSION_SCOPE, OMP_CRATYLUS_MODULE],
     ]);
@@ -794,7 +794,7 @@ describe('omp tool definitions', () => {
   });
 
   it('asks the installed command for each interface and carries none of its own', () => {
-    const [module] = ompCapabilityExtensions();
+    const [module] = ompCapabilityExtensions(2);
     const content = module?.content ?? '';
     expect(content).toContain('const COMMAND = "cratylus";');
     expect(content).toContain(
@@ -2449,7 +2449,7 @@ describe('omp tool definitions', () => {
     });
 
     it('carries the orientation without restating a word of it', () => {
-      const content = ompCapabilityExtensions()[0]?.content ?? '';
+      const content = ompCapabilityExtensions(2)[0]?.content ?? '';
       expect(content).toContain('run(["--explain"])');
       for (const line of ORIENTATION.split('\n'))
         expect(content).not.toContain(line);

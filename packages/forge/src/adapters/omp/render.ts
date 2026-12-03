@@ -67,6 +67,7 @@ import type { Hook } from '@cratylus/schema/hook';
 import { agentBody } from '../../core/body.js';
 import {
   type AgentDefContext,
+  type DispatchDepthHost,
   type DispatchIsolation,
   type HarnessAdapter,
   type HarnessProjection,
@@ -178,6 +179,20 @@ export const ompRoleRouting: RoleRouting = {
   projectConfigRels: OMP_PROJECT_CONFIG_RELS,
   tierRole: (tier) => tier,
   agentRole: ({ tier, effort }) => `@${tier}:${effort}`,
+};
+
+// ── Dispatch depth: how many generations a session's dispatches go ───────────
+
+/** omp's dispatch depth, as {@link HarnessAdapter.dispatchDepth} exposes it:
+ *  `task.maxRecursionDepth`, the subagent generations allowed counting from the
+ *  session, kept beside the model roles; 1 (a session dispatches, its dispatches do
+ *  not) where nothing sets it, since omp 19.4.0; a negative value is unlimited
+ *  (design/decisions/install-raises-a-short-dispatch-depth.md). */
+export const ompDispatchDepth: DispatchDepthHost = {
+  configRels: OMP_CONFIG_RELS,
+  projectConfigRels: OMP_PROJECT_CONFIG_RELS,
+  setting: 'task.maxRecursionDepth',
+  harnessDefault: 1,
 };
 
 // ── Dispatch isolation: the copy an isolated task runs in ────────────────────
@@ -1380,7 +1395,9 @@ const OMP_PROMPT_REMOVALS: readonly OmpPromptRemoval[] = [
  * name ends startup with a non-zero exit before any turn. A subagent session, or a
  * session without the flag, is never launched.
  */
-export function ompCapabilityExtensions(): HarnessProjection[] {
+export function ompCapabilityExtensions(
+  dispatchDepth: number,
+): HarnessProjection[] {
   return [
     {
       filename: OMP_CRATYLUS_MODULE,
@@ -2135,6 +2152,7 @@ export const ompHarnessAdapter: HarnessAdapter = {
   // The isolated task a declared worktree becomes, and the settings it holds.
   dispatchIsolation: ompDispatchIsolation,
   statusSegment: ompStatusSegment,
+  dispatchDepth: ompDispatchDepth,
   agentRel: ompAgentRel,
   nativeEvents: canonicalToOmp,
   realizes: (event) => ompBindingOf(event) !== undefined,

@@ -391,9 +391,12 @@ export interface HarnessAdapter {
    * that command. A newer installed runtime changes the tool in the next session,
    * the emitted bytes unchanged.
    *
+   * `dispatchDepth` is the team's (`ProjectedTree.dispatchDepth`): what a session
+   * names the harness's own {@link dispatchDepth} setting against, where it is shorter.
+   *
    * Absent ⇒ this harness is offered no capability as a tool.
    */
-  capabilitySurface?(): readonly HarnessProjection[];
+  capabilitySurface?(dispatchDepth: number): readonly HarnessProjection[];
   /**
    * Where an extension's status appears in this harness's status line, for a harness
    * whose status line is a LIST OF SEGMENTS a host lays out (omp's `statusLine`): the
@@ -451,6 +454,31 @@ export interface HarnessAdapter {
    * cannot start one runs in the checkout its dispatcher runs in.
    */
   dispatchIsolation?: DispatchIsolation;
+  /**
+   * Where this harness keeps its DISPATCH DEPTH: the generations of dispatch it lets a
+   * session's dispatches go, which a user installation raises to the team's where it
+   * is shorter, a project installation names as the next step, and a session names to
+   * the product owner (design/decisions/install-raises-a-short-dispatch-depth.md).
+   *
+   * Absent ⇒ this harness sets no limit on dispatch generations.
+   */
+  readonly dispatchDepth?: DispatchDepthHost;
+}
+
+/** A harness's dispatch depth setting. See {@link HarnessAdapter.dispatchDepth}. */
+export interface DispatchDepthHost {
+  /** The host config files that hold it, harness-home relative, in read order: the
+   *  harness reads the first that exists. */
+  readonly configRels: readonly string[];
+  /** The project's config files that hold it, relative to the project's harness
+   *  directory, in read order: read over the user's, and never written. */
+  readonly projectConfigRels: readonly string[];
+  /** The setting's dotted name (omp: `task.maxRecursionDepth`): its key path in the
+   *  config file, and its id in the harness's settings registry. A negative value is
+   *  unlimited. */
+  readonly setting: string;
+  /** The depth in effect where no file sets it. */
+  readonly harnessDefault: number;
 }
 
 /** A harness's dispatch-time isolation. See {@link HarnessAdapter.dispatchIsolation}. */
