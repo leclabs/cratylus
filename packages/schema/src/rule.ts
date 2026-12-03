@@ -1,5 +1,6 @@
-// A rule and a ruleset are the concepts of design/model/context-engineering/rule.md
-// and ruleset.md, which are their one home.
+// A rule is the concept of design/model/context-engineering/rule.md, its one home. A
+// ruleset is a named set of rules offered together at install, taken whole or rule
+// by rule.
 //
 // Both are harness-agnostic data. The canon carries its rulesets on its plugin; an
 // install places the rules chosen from them, and a harness adapter renders each
