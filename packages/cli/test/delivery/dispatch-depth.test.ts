@@ -2,9 +2,10 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
 import { expect, it, onTestFinished } from 'vitest';
-import { type Host, host } from '../capability-port/fixture.js';
+import { type Host, host, success } from '../capability-port/fixture.js';
 import { onTerminal } from '../terminal.js';
 import { parseYaml } from '../yaml.js';
+import { uninstall } from './fixture.js';
 
 const setting = 'task.maxRecursionDepth';
 
@@ -88,4 +89,33 @@ it('delivery/dispatch-depth: a project installation names a short dispatch depth
   expect(step, said).toContain(project);
   expect(step).toMatch(/\b1\b/);
   expect(step).toMatch(/\bto 2\b/);
+});
+
+it('uninstall leaves the dispatch depth as it stands', async () => {
+  const h = emptyHome();
+  const config = join(h.home, '.omp/agent/config.yml');
+  seed(config, 1);
+  const raisedBy = async () => {
+    const said = await install(h, 'user');
+    expectEdit(said, 'edited', config, '1');
+  };
+
+  // Raised by the install, kept as it stands by the uninstall.
+  await raisedBy();
+  expect(parseYaml(readFileSync(config, 'utf8'))).toMatchObject({
+    task: { maxRecursionDepth: 2 },
+  });
+  success(uninstall(h));
+  expect(parseYaml(readFileSync(config, 'utf8'))).toMatchObject({
+    task: { maxRecursionDepth: 2 },
+  });
+
+  // Set by hand after the install: the owner's value stands.
+  seed(config, 1);
+  await raisedBy();
+  writeFileSync(config, 'task:\n  maxRecursionDepth: 5\n');
+  success(uninstall(h));
+  expect(parseYaml(readFileSync(config, 'utf8'))).toMatchObject({
+    task: { maxRecursionDepth: 5 },
+  });
 });

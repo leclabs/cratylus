@@ -1393,10 +1393,12 @@ const OMP_PROMPT_REMOVALS: readonly OmpPromptRemoval[] = [
  * A SHORT DISPATCH DEPTH, escalated at session start. The module holds the team's
  * `dispatchDepth` and the harness's setting ({@link ompDispatchDepth}`.setting`). The main
  * session reads that setting's value in effect through omp's settings registry, and where it is
- * a number from 0 up to below the team's depth, warns once through `ui.notify`, naming the
- * setting, its value and the team's depth, and asking that the setting be set to the team's in
- * the product owner's omp settings. A negative value (unlimited), a value at or above the
- * team's, a registry that binds no handle or no value, and any other session say nothing.
+ * a number from 0 up to below the team's depth, warns once, naming the setting, its value and
+ * the team's depth, and asking that the setting be set to the team's in the product owner's omp
+ * settings: through `ui.notify`, or on stderr as one line where omp has no UI (`ctx.hasUI`
+ * false, as in print mode), whose `ui.notify` says nothing. A negative value (unlimited), a
+ * value at or above the team's, a registry that binds no handle or no value, and any other
+ * session say nothing.
  *
  * The active tools are never touched: the session holds exactly what omp grants for
  * the product owner's selection, and nothing here limits whom it dispatches. An unknown
@@ -1813,10 +1815,10 @@ export function ompCapabilityExtensions(
         '    return;',
         '  }',
         '  if (typeof value !== "number" || value < 0 || value >= DISPATCH_DEPTH) return;',
-        '  session.ui.notify(',
-        "    `${COMMAND}: omp's dispatch depth ${DEPTH_SETTING} is ${value}, short of the team's ${DISPATCH_DEPTH}: a tech lead cannot dispatch a software engineer, a test engineer or a code reviewer. Set ${DEPTH_SETTING} to ${DISPATCH_DEPTH} in your omp settings.`,",
-        '    "warning",',
-        '  );',
+        "  const message = `${COMMAND}: omp's dispatch depth ${DEPTH_SETTING} is ${value}, short of the team's ${DISPATCH_DEPTH}: a tech lead cannot dispatch a software engineer, a test engineer or a code reviewer. Set ${DEPTH_SETTING} to ${DISPATCH_DEPTH} in your omp settings.`;",
+        "  // omp's notify says nothing where it has no UI (print mode): stderr then, as one line.",
+        '  if (session.hasUI === false) process.stderr.write(`${message}\\n`);',
+        '  else session.ui.notify(message, "warning");',
         '}',
         '',
         '// DRIFT, said once at session start: each removal that applies to the session whose passage',

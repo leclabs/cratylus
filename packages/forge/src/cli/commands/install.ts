@@ -1127,7 +1127,7 @@ function raiseDepth(
   } else if (result.state === 'raised') {
     found.edits.push({
       path,
-      what: `${host.setting} raised from ${result.from ?? `${adapter.name}'s default ${host.harnessDefault}`} to ${depth}, the team's dispatch depth (your own setting from now on: upgrade and uninstall keep it)`,
+      what: `${host.setting} raised from ${result.from ?? `${adapter.name}'s default ${host.harnessDefault}`} to ${depth}, the team's dispatch depth (your own setting from now on: uninstall keeps it)`,
     });
   }
 }

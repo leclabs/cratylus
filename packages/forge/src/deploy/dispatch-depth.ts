@@ -18,6 +18,13 @@
 // and reported. The one exception is a file that is a single JSON document, written
 // back whole where writing it back unchanged reproduces it byte for byte.
 //
+// An edit is written, and reported as raised, only where the edited text, read as the harness
+// reads it (`js-yaml`'s `load`, as `read-settings.ts` does), sets the setting to the team's
+// depth and every other setting as the original text read: a file the text edit would change
+// the meaning of (a `...` terminator or a second document after the insertion, a `|+` block
+// scalar whose trailing newlines it would strip) is refused. A file that cannot be read, nor
+// its directory made, nor it written, is refused with the error's message.
+//
 // Nothing of it is recorded as cratylus's: the setting is the product owner's from then on.
 //
 // It takes the path, the host's facts and the team's depth as DATA, so nothing here
@@ -25,6 +32,8 @@
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
+import { load } from 'js-yaml';
 import type { DispatchDepthHost } from '../core/harness-adapter.js';
 import { readDispatchDepth } from './read-settings.js';
 import {
@@ -85,6 +94,23 @@ export function raiseDispatchDepth(
   depth: number,
   opts: RaiseDispatchDepthOpts = {},
 ): DispatchDepthResult {
+  try {
+    return raise(path, host, depth, opts);
+  } catch (error) {
+    return {
+      state: 'refused',
+      path,
+      reason: error instanceof Error ? error.message : String(error),
+    };
+  }
+}
+
+function raise(
+  path: string,
+  host: Pick<DispatchDepthHost, 'setting' | 'harnessDefault'>,
+  depth: number,
+  opts: RaiseDispatchDepthOpts,
+): DispatchDepthResult {
   const set = readDispatchDepth(path, host.setting);
   const known = set ?? host.harnessDefault;
   if (sufficient(known, depth)) return { state: 'kept', path, found: known };
@@ -101,6 +127,13 @@ export function raiseDispatchDepth(
   if (plan.kind === 'kept') {
     return { state: 'kept', path, found: plan.found };
   }
+  if (!readsAsIntended(text, plan.next, segments, depth)) {
+    return {
+      state: 'refused',
+      path,
+      reason: `the edit would change other settings or not be read as \`${host.setting}: ${depth}\`, so it cannot be made safely`,
+    };
+  }
   if (opts.dry !== true) {
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, plan.next);
@@ -112,6 +145,68 @@ export function raiseDispatchDepth(
     to: depth,
     wrote: opts.dry !== true,
   };
+}
+
+// ── The edit, read as the harness reads it ───────────────────────────────────
+
+type Mapping = Record<string, unknown>;
+
+const mappingOf = (value: unknown): Mapping | undefined =>
+  value !== null && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Mapping)
+    : undefined;
+
+/** The settings `text` holds as a mapping (a blank file holds none); `undefined` where
+ *  it does not read as one document of settings. */
+function settingsOf(text: string): Mapping | undefined {
+  try {
+    const doc = load(text);
+    return doc === undefined || doc === null ? {} : mappingOf(doc);
+  } catch {
+    return undefined;
+  }
+}
+
+/** The value at `segments`, `undefined` where the path does not lead to one. */
+function valueAt(doc: Mapping, segments: string[]): unknown {
+  let node: unknown = doc;
+  for (const segment of segments) node = mappingOf(node)?.[segment];
+  return node;
+}
+
+/** `doc` without the setting at `segments`, and without the mappings (or empty values)
+ *  that held only it. Edits `doc` in place. */
+function strip(doc: Mapping, segments: string[]): void {
+  const [head, ...rest] = segments as [string, ...string[]];
+  if (rest.length === 0) {
+    delete doc[head];
+    return;
+  }
+  const child = doc[head];
+  const below = mappingOf(child);
+  if (below !== undefined) strip(below, rest);
+  if (
+    child === null ||
+    (below !== undefined && Object.keys(below).length === 0)
+  )
+    delete doc[head];
+}
+
+/** Whether `next`, read as the harness reads it, sets the setting at `segments` to
+ *  `depth` and every other setting as `original` reads. */
+function readsAsIntended(
+  original: string,
+  next: string,
+  segments: string[],
+  depth: number,
+): boolean {
+  const before = settingsOf(original);
+  const after = settingsOf(next);
+  if (before === undefined || after === undefined) return false;
+  if (valueAt(after, segments) !== depth) return false;
+  strip(before, segments);
+  strip(after, segments);
+  return isDeepStrictEqual(before, after);
 }
 
 type Plan =

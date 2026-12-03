@@ -3078,6 +3078,52 @@ describe('omp tool definitions', () => {
       expect(notify.mock.calls[0]?.[0]).toMatch(/\b1\b.*\bshort\b.*\b2\b/);
     });
 
+    it('says a short dispatch depth on stderr as one line where omp has no UI', async () => {
+      const factory = await emitted({
+        name: 'stand in',
+        purpose: 'p',
+        when: 'w',
+        verbs: [],
+      });
+      type Handler = (event: unknown, ctx: unknown) => unknown;
+      const handlers = new Map<string, Handler>();
+      await factory({
+        typebox: { Type: { Unsafe: (schema: unknown) => schema } },
+        registerTool: () => {},
+        registerFlag: () => {},
+        getFlag: () => undefined,
+        on: (event: string, handler: Handler) => handlers.set(event, handler),
+        setModel: async () => {},
+        setThinkingLevel: () => {},
+      });
+      const notify = vi.fn<(text: string, level: string) => void>();
+      const stderr = vi
+        .spyOn(process.stderr, 'write')
+        .mockImplementation(() => true);
+      try {
+        omp.dispatchDepth = 1;
+        await handlers.get('session_start')?.(
+          {},
+          {
+            cwd: tmp.at(-1),
+            agent: { kind: 'main', name: NAME },
+            model: { provider: 'fixture', id: 'base' },
+            modelRegistry: {},
+            hasUI: false,
+            ui: { setStatus: () => {}, notify },
+          },
+        );
+        expect(notify).not.toHaveBeenCalled();
+        expect(stderr).toHaveBeenCalledTimes(1);
+        const line = String(stderr.mock.calls[0]?.[0]);
+        expect(line).toMatch(
+          /^[^\n]*task\.maxRecursionDepth[^\n]*\b1\b[^\n]*\bshort\b[^\n]*\b2\b[^\n]*\n$/,
+        );
+      } finally {
+        stderr.mockRestore();
+      }
+    });
+
     describe('dumped to a file', () => {
       const MARK = '\n\n<!-- ===== block ===== -->\n\n';
 

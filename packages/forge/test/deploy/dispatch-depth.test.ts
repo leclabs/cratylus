@@ -4,7 +4,9 @@
 // a sufficient or unlimited one, and a file it cannot safely extend, are left as they are.
 
 import {
+  chmodSync,
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   rmSync,
@@ -12,6 +14,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { load } from 'js-yaml';
 import { afterEach, describe, expect, it } from 'vitest';
 import { raiseDispatchDepth } from '../../src/deploy/dispatch-depth.js';
 import { readDispatchDepth } from '../../src/deploy/read-settings.js';
@@ -172,6 +175,84 @@ describe('raiseDispatchDepth on a YAML file', () => {
     expect(result.state).toBe('refused');
     expect(readFileSync(file, 'utf8')).toBe(text);
   });
+
+  it.each([
+    ['a `...` document terminator', 'theme: dark\n...\n'],
+    ['a second document', 'theme: dark\n---\nother: 1\n'],
+    [
+      'a leading `---` and a second document',
+      '---\ntheme: dark\n---\nother: 1\n',
+    ],
+    [
+      'a keep-chomping block scalar last in its mapping',
+      'task:\n  note: |+\n    kept\n\n\nmodelRoles:\n  default: a/b\n',
+    ],
+    [
+      'a keep-chomping block scalar last under the task block',
+      'theme: dark\ntask:\n  isolation: worktree\n  note: |+\n    kept\n\n',
+    ],
+  ])(
+    'refuses where the edit would change other settings or not be read: %s, writing nothing',
+    (_name, text) => {
+      const file = config(text);
+      const result = raise(file);
+      expect(result.state).toBe('refused');
+      expect(result).toMatchObject({
+        reason: expect.stringMatching(/change other settings or not be read/),
+      });
+      expect(readFileSync(file, 'utf8')).toBe(text);
+      expect(raise(file, 2, true).state).toBe('refused');
+    },
+  );
+
+  it('raises a setting added inside the document, before its `...` terminator', () => {
+    const file = config('task:\n  isolation: worktree\n...\n');
+    expect(raise(file).state).toBe('raised');
+    expect(readFileSync(file, 'utf8')).toBe(
+      'task:\n  isolation: worktree\n  maxRecursionDepth: 2\n...\n',
+    );
+  });
+
+  it('raises where the edit leaves every other setting as read, a keep-chomping block scalar before it included', () => {
+    const text = 'note: |+\n  kept\n\n\ntheme: dark\n';
+    const file = config(text);
+    expect(raise(file).state).toBe('raised');
+    expect(load(readFileSync(file, 'utf8'))).toEqual({
+      note: 'kept\n\n\n',
+      theme: 'dark',
+      task: { maxRecursionDepth: 2 },
+    });
+  });
+
+  it('refuses, with the error’s message, a config it cannot read', () => {
+    const file = config('theme: dark\n');
+    rmSync(file);
+    mkdirSync(file);
+    const result = raise(file);
+    expect(result).toMatchObject({ state: 'refused', path: file });
+    expect((result as { reason: string }).reason).toMatch(/EISDIR/);
+  });
+
+  it('refuses, with the error’s message, a config whose directory cannot be made', () => {
+    const blocker = config('x\n');
+    const file = join(blocker, 'agent', 'config.yml');
+    const result = raise(file);
+    expect(result).toMatchObject({ state: 'refused', path: file });
+    expect((result as { reason: string }).reason).toMatch(/ENOTDIR/);
+  });
+
+  it.skipIf(process.getuid?.() === 0)(
+    'refuses, with the error’s message, a config it cannot write',
+    () => {
+      const text = 'theme: dark\n';
+      const file = config(text);
+      chmodSync(file, 0o444);
+      const result = raise(file);
+      expect(result).toMatchObject({ state: 'refused', path: file });
+      expect((result as { reason: string }).reason).toMatch(/EACCES|EPERM/);
+      expect(readFileSync(file, 'utf8')).toBe(text);
+    },
+  );
 });
 
 describe('raiseDispatchDepth on a JSON document', () => {
