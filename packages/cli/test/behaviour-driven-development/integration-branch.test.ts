@@ -18,6 +18,6 @@ it("behaviour-driven-development/integration-branch: integrates into the remote'
   expect(readdirSync(rules)).toEqual(['integration-branch.md']);
   const text = readFileSync(join(rules, 'integration-branch.md'), 'utf8');
   expect(text.replace(/^---\n[\s\S]*?\n---\n/, '').trim()).toBe(
-    "The integration branch is the remote's default branch, unless the project's context names another; with neither, it is escalated to the product owner.",
+    "Integration branch: the remote's default branch, unless the project's context names another; with neither, escalated to the product owner.",
   );
 });
