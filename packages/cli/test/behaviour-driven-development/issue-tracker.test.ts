@@ -23,7 +23,7 @@ it("behaviour-driven-development/issue-tracker: the business analyst remembers i
     .slice(start, end === -1 ? undefined : end)
     .filter((l) => l.startsWith('- '));
   expect(memory).toEqual([
-    '- **domain-model** — design/model/',
-    "- **issue-tracker** — the project's own, where it has one",
+    '- **domain-model** (design/model/) — living documentation: one self-contained record per concept, holding its Cratylic name, its precising definition and its examples, each declarative',
+    "- **issue-tracker** — the project's own, where it has one: the business analyst's memory of the user stories, beside the domain model's of their meaning",
   ]);
 });

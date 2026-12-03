@@ -1,0 +1,14 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    // The typecheck compiles concept text taken from the domain model's records, so a
+    // change to a record invalidates its cached result.
+    "typecheck": {
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/design/model/**"]
+    },
+    "typecheck:test": {
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/design/model/**"]
+    }
+  }
+}
