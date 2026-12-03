@@ -59,6 +59,9 @@ export default defineAgentPlugin({
   // WHICH rulesets exist — carried the same way, so an install offers the rulesets
   // the canon declares (`rulesets.ts`).
   rulesets: RULESETS,
+  // The team's dispatch depth: the business analyst dispatches a tech lead, who
+  // dispatches a software engineer, a test engineer or a code reviewer.
+  dispatchDepth: 2,
   factors: dir('./factors'),
   agents: dir('./agents'),
 });

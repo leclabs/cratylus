@@ -108,6 +108,7 @@ const omp = vi.hoisted(() => {
     /** The host's `task.agentAdvisor` and `task.agentPrewalk`. */
     agentAdvisor: {} as Record<string, string>,
     agentPrewalk: {} as Record<string, string>,
+    dispatchDepth: undefined as number | undefined,
     selections: [] as Record<string, unknown>[],
     runtime,
     writes,
@@ -204,7 +205,10 @@ vi.mock('@oh-my-pi/pi-coding-agent/config/settings', () => ({
   settings: { standIn: 'global settings' },
 }));
 vi.mock('@oh-my-pi/pi-coding-agent/config/registry', () => ({
-  lookup: (id: string) => omp.handle(id),
+  lookup: (id: string) =>
+    id === 'task.maxRecursionDepth'
+      ? { ...omp.handle(id), get: () => omp.dispatchDepth }
+      : omp.handle(id),
 }));
 vi.mock('@oh-my-pi/pi-coding-agent/config/model-settings', () => ({
   cfgModelRoles: omp.handle('modelRoles'),
@@ -723,7 +727,7 @@ const OFFERED: readonly string[] = ['standIn', ...OMP_CAPABILITY_TOOLS];
  *  but the version skew is composed from the command's explanation alone, so a
  *  stand-in capability exercises that composition whichever the adapter offers. */
 function withStandIn(): string {
-  const content = ompCapabilityExtensions()[0]?.content ?? '';
+  const content = ompCapabilityExtensions(2)[0]?.content ?? '';
   const declared = `const CAPABILITIES: readonly string[] = ${JSON.stringify(OMP_CAPABILITY_TOOLS)};`;
   expect(content).toContain(declared);
   return content.replace(
@@ -783,7 +787,7 @@ describe('omp tool definitions', () => {
   }
 
   it('emits ONE module, named for cratylus, placed where a plain omp loads it', () => {
-    const surface = ompHarnessAdapter.capabilitySurface?.() ?? [];
+    const surface = ompHarnessAdapter.capabilitySurface?.(2) ?? [];
     expect(surface.map((s) => [s.scope, s.filename])).toEqual([
       [SESSION_SCOPE, OMP_CRATYLUS_MODULE],
     ]);
@@ -794,7 +798,7 @@ describe('omp tool definitions', () => {
   });
 
   it('asks the installed command for each interface and carries none of its own', () => {
-    const [module] = ompCapabilityExtensions();
+    const [module] = ompCapabilityExtensions(2);
     const content = module?.content ?? '';
     expect(content).toContain('const COMMAND = "cratylus";');
     expect(content).toContain(
@@ -2449,7 +2453,7 @@ describe('omp tool definitions', () => {
     });
 
     it('carries the orientation without restating a word of it', () => {
-      const content = ompCapabilityExtensions()[0]?.content ?? '';
+      const content = ompCapabilityExtensions(2)[0]?.content ?? '';
       expect(content).toContain('run(["--explain"])');
       for (const line of ORIENTATION.split('\n'))
         expect(content).not.toContain(line);
@@ -2870,6 +2874,7 @@ describe('omp tool definitions', () => {
       omp.agents = [];
       omp.discovered.length = 0;
       omp.parsed.length = 0;
+      omp.dispatchDepth = undefined;
       omp.selections.length = 0;
       for (const key of Object.keys(omp.runtime)) delete omp.runtime[key];
       omp.writes.length = 0;
@@ -3021,6 +3026,102 @@ describe('omp tool definitions', () => {
       );
       expect(lines(footer ?? '')).toEqual(lines(KEPT_FOOTER));
       expect(added).toEqual([ORIENTATION, expect.stringMatching(FORMS)]);
+    });
+
+    it('delivery/dispatch-depth: a session escalates a short dispatch depth', async () => {
+      const factory = await emitted({
+        name: 'stand in',
+        purpose: 'p',
+        when: 'w',
+        verbs: [],
+      });
+      type Handler = (event: unknown, ctx: unknown) => unknown;
+      const handlers = new Map<string, Handler>();
+      await factory({
+        typebox: { Type: { Unsafe: (schema: unknown) => schema } },
+        registerTool: () => {},
+        registerFlag: () => {},
+        getFlag: () => undefined,
+        on: (event: string, handler: Handler) => handlers.set(event, handler),
+        setModel: async () => {},
+        setThinkingLevel: () => {},
+      });
+      const notify = vi.fn<(text: string, level: string) => void>();
+      const start = async (kind: 'main' | 'sub') =>
+        handlers.get('session_start')?.(
+          {},
+          {
+            cwd: tmp.at(-1),
+            agent: { kind, name: NAME },
+            model: { provider: 'fixture', id: 'base' },
+            modelRegistry: {},
+            hasUI: true,
+            ui: { setStatus: () => {}, notify },
+          },
+        );
+
+      for (const depth of [undefined, 2, -2]) {
+        omp.dispatchDepth = depth;
+        await start('main');
+        expect(notify).not.toHaveBeenCalled();
+      }
+      omp.dispatchDepth = 1;
+      await start('sub');
+      expect(notify).not.toHaveBeenCalled();
+
+      await start('main');
+      expect(notify).toHaveBeenCalledTimes(1);
+      expect(notify).toHaveBeenCalledWith(
+        expect.stringContaining('task.maxRecursionDepth'),
+        'warning',
+      );
+      expect(notify.mock.calls[0]?.[0]).toMatch(/\b1\b.*\bshort\b.*\b2\b/);
+    });
+
+    it('says a short dispatch depth on stderr as one line where omp has no UI', async () => {
+      const factory = await emitted({
+        name: 'stand in',
+        purpose: 'p',
+        when: 'w',
+        verbs: [],
+      });
+      type Handler = (event: unknown, ctx: unknown) => unknown;
+      const handlers = new Map<string, Handler>();
+      await factory({
+        typebox: { Type: { Unsafe: (schema: unknown) => schema } },
+        registerTool: () => {},
+        registerFlag: () => {},
+        getFlag: () => undefined,
+        on: (event: string, handler: Handler) => handlers.set(event, handler),
+        setModel: async () => {},
+        setThinkingLevel: () => {},
+      });
+      const notify = vi.fn<(text: string, level: string) => void>();
+      const stderr = vi
+        .spyOn(process.stderr, 'write')
+        .mockImplementation(() => true);
+      try {
+        omp.dispatchDepth = 1;
+        await handlers.get('session_start')?.(
+          {},
+          {
+            cwd: tmp.at(-1),
+            agent: { kind: 'main', name: NAME },
+            model: { provider: 'fixture', id: 'base' },
+            modelRegistry: {},
+            hasUI: false,
+            ui: { setStatus: () => {}, notify },
+          },
+        );
+        expect(notify).not.toHaveBeenCalled();
+        expect(stderr).toHaveBeenCalledTimes(1);
+        const line = String(stderr.mock.calls[0]?.[0]);
+        expect(line).toMatch(
+          /^[^\n]*task\.maxRecursionDepth[^\n]*\b1\b[^\n]*\bshort\b[^\n]*\b2\b[^\n]*\n$/,
+        );
+      } finally {
+        stderr.mockRestore();
+      }
     });
 
     describe('dumped to a file', () => {

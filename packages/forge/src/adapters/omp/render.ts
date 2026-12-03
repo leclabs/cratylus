@@ -67,6 +67,7 @@ import type { Hook } from '@cratylus/schema/hook';
 import { agentBody } from '../../core/body.js';
 import {
   type AgentDefContext,
+  type DispatchDepthHost,
   type DispatchIsolation,
   type HarnessAdapter,
   type HarnessProjection,
@@ -178,6 +179,20 @@ export const ompRoleRouting: RoleRouting = {
   projectConfigRels: OMP_PROJECT_CONFIG_RELS,
   tierRole: (tier) => tier,
   agentRole: ({ tier, effort }) => `@${tier}:${effort}`,
+};
+
+// ── Dispatch depth: how many generations a session's dispatches go ───────────
+
+/** omp's dispatch depth, as {@link HarnessAdapter.dispatchDepth} exposes it:
+ *  `task.maxRecursionDepth`, the subagent generations allowed counting from the
+ *  session, kept beside the model roles; 1 (a session dispatches, its dispatches do
+ *  not) where nothing sets it, since omp 19.4.0; a negative value is unlimited
+ *  (design/decisions/install-raises-a-short-dispatch-depth.md). */
+export const ompDispatchDepth: DispatchDepthHost = {
+  configRels: OMP_CONFIG_RELS,
+  projectConfigRels: OMP_PROJECT_CONFIG_RELS,
+  setting: 'task.maxRecursionDepth',
+  harnessDefault: 1,
 };
 
 // ── Dispatch isolation: the copy an isolated task runs in ────────────────────
@@ -1375,12 +1390,24 @@ const OMP_PROMPT_REMOVALS: readonly OmpPromptRemoval[] = [
  * `false`, so a dispatched child keeps the session's setting). For every other
  * value, launch holds what omp's dispatch gives a child.
  *
+ * A SHORT DISPATCH DEPTH, escalated at session start. The module holds the team's
+ * `dispatchDepth` and the harness's setting ({@link ompDispatchDepth}`.setting`). The main
+ * session reads that setting's value in effect through omp's settings registry, and where it is
+ * a number from 0 up to below the team's depth, warns once, naming the setting, its value and
+ * the team's depth, and asking that the setting be set to the team's in the product owner's omp
+ * settings: through `ui.notify`, or on stderr as one line where omp has no UI (`ctx.hasUI`
+ * false, as in print mode), whose `ui.notify` says nothing. A negative value (unlimited), a
+ * value at or above the team's, a registry that binds no handle or no value, and any other
+ * session say nothing.
+ *
  * The active tools are never touched: the session holds exactly what omp grants for
  * the product owner's selection, and nothing here limits whom it dispatches. An unknown
  * name ends startup with a non-zero exit before any turn. A subagent session, or a
  * session without the flag, is never launched.
  */
-export function ompCapabilityExtensions(): HarnessProjection[] {
+export function ompCapabilityExtensions(
+  dispatchDepth: number,
+): HarnessProjection[] {
   return [
     {
       filename: OMP_CRATYLUS_MODULE,
@@ -1411,6 +1438,10 @@ export function ompCapabilityExtensions(): HarnessProjection[] {
         '// `omp --dump-system-prompt <file>` writes, on every turn of the main session, the system prompt',
         "// that turn carries to that file, its blocks marked apart, once every extension's changes to it",
         '// are made; a session without the flag writes nothing.',
+        '//',
+        "// The main session at start reads the dispatch depth in effect, the harness's setting, and",
+        "// warns once where it falls short of the team's: a team dispatches that many generations deep,",
+        '// and a shorter depth silently leaves a tech lead realizing alone.',
         '',
         'import { execFile } from "node:child_process";',
         'import { existsSync, readFileSync, realpathSync, writeFileSync } from "node:fs";',
@@ -1488,6 +1519,10 @@ export function ompCapabilityExtensions(): HarnessProjection[] {
         `const COMPLETION_SECTION = ${JSON.stringify(OMP_COMPLETION_SECTION)};`,
         `const PROMPT_JUDGED = ${JSON.stringify(OMP_PROMPT_JUDGED_VERSION)};`,
         `const AGENTS_DIR = ${JSON.stringify(OMP_AGENT_DEF_DIR)};`,
+        "// The team's dispatch depth, and the harness's setting that limits it (its key path in the",
+        "// configuration files and its id in omp's settings registry).",
+        `const DISPATCH_DEPTH = ${JSON.stringify(dispatchDepth)};`,
+        `const DEPTH_SETTING = ${JSON.stringify(ompDispatchDepth.setting)};`,
         '',
         "// A program's output; its own message, when it refuses.",
         'function execOf(file: string, args: string[], cwd?: string, signal?: AbortSignal, env?: NodeJS.ProcessEnv): Promise<string> {',
@@ -1768,6 +1803,24 @@ export function ompCapabilityExtensions(): HarnessProjection[] {
         '  });',
         '}',
         '',
+        "// A SHORT DISPATCH DEPTH, said once at session start by the main session: the setting's value in",
+        "// effect, read through omp's settings registry, below the team's. Nothing is checked or said",
+        '// where omp binds no handle or no value for it, or holds a negative one (unlimited).',
+        'function warnDepth(session: Session): void {',
+        '  if (session.agent?.kind !== "main" || DISPATCH_DEPTH <= 0) return;',
+        '  let value: unknown;',
+        '  try {',
+        '    value = (lookup(DEPTH_SETTING) as { get?(scope: Settings): unknown } | undefined)?.get?.(findScopedSettings() ?? settings);',
+        '  } catch {',
+        '    return;',
+        '  }',
+        '  if (typeof value !== "number" || value < 0 || value >= DISPATCH_DEPTH) return;',
+        "  const message = `${COMMAND}: omp's dispatch depth ${DEPTH_SETTING} is ${value}, short of the team's ${DISPATCH_DEPTH}: a tech lead cannot dispatch a software engineer, a test engineer or a code reviewer. Set ${DEPTH_SETTING} to ${DISPATCH_DEPTH} in your omp settings.`;",
+        "  // omp's notify says nothing where it has no UI (print mode): stderr then, as one line.",
+        '  if (session.hasUI === false) process.stderr.write(`${message}\\n`);',
+        '  else session.ui.notify(message, "warning");',
+        '}',
+        '',
         '// DRIFT, said once at session start: each removal that applies to the session whose passage',
         "// omp's prompt no longer holds. Nothing is checked or said where omp binds no prompt.",
         'function warnDrift(session: Session): void {',
@@ -1960,6 +2013,7 @@ export function ompCapabilityExtensions(): HarnessProjection[] {
         '    await warnSkew(ctx as unknown as Session);',
         '    await launch(ctx as unknown as Session, true);',
         '    warnDrift(ctx as unknown as Session);',
+        '    warnDepth(ctx as unknown as Session);',
         '  });',
         '  pi.on("session_switch", (_event, ctx) => launch(ctx as unknown as Session, false));',
         `  // Every turn's prompt: a ${CLI_BIN} agent's session opens with its definition, then omp's own`,
@@ -2135,6 +2189,7 @@ export const ompHarnessAdapter: HarnessAdapter = {
   // The isolated task a declared worktree becomes, and the settings it holds.
   dispatchIsolation: ompDispatchIsolation,
   statusSegment: ompStatusSegment,
+  dispatchDepth: ompDispatchDepth,
   agentRel: ompAgentRel,
   nativeEvents: canonicalToOmp,
   realizes: (event) => ompBindingOf(event) !== undefined,
