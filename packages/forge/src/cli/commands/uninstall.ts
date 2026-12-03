@@ -39,13 +39,7 @@
 // `--dry-run` runs every step and writes none, so its report is exactly what a real run
 // would say.
 
-import {
-  existsSync,
-  readFileSync,
-  rmdirSync,
-  unlinkSync,
-  writeFileSync,
-} from 'node:fs';
+import { existsSync, readFileSync, rmdirSync, unlinkSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import type { InstallScope } from '@cratylus/runtime/runtime-config';
@@ -81,6 +75,7 @@ import {
   removeOwnedRoot,
   unlinkOwnedRoot,
 } from '../../deploy/owned-root.js';
+import { reasonOf, replaceFile } from '../../deploy/replace-file.js';
 import { unreadableRuntimeConfig } from '../../deploy/runtime-config.js';
 import { harnessDirIn } from '../../deploy/scope.js';
 import { settingsJson } from '../../deploy/settings-json.js';
@@ -189,6 +184,31 @@ function dropFile(root: string, abs: string): void {
   }
 }
 
+/**
+ * Settle what an undoing of one host-owned settings file found into `tally`, once `write`
+ * (the file's replacement, or its removal) has run. A write that fails leaves the file
+ * as it was, so nothing of it is said removed: what stands is named as left, with the
+ * reason, and the uninstall carries on.
+ */
+function settle(
+  tally: Tally,
+  found: Tally,
+  file: string,
+  write: (() => void) | undefined,
+): void {
+  try {
+    write?.();
+  } catch (error) {
+    tally.left.push(...found.left, {
+      what: file,
+      why: `it could not be written (${reasonOf(error)}), so it stands as it was, what install put there with it`,
+    });
+    return;
+  }
+  tally.removed.push(...found.removed);
+  tally.left.push(...found.left);
+}
+
 /** The persona commands an earlier install of this harness linked or adopted. */
 function removePersonaLinks(
   harnessDir: string,
@@ -251,19 +271,20 @@ function restoreSettings(
     return;
   }
 
+  const found: Tally = { removed: [], left: [] };
   let next = settings;
   let changed = false;
 
   if (manifest.statusLine !== null) {
     const undone = restoreHostStatusLine(next, manifest.statusLine);
     if (undone.state === 'restored') {
-      tally.removed.push({
+      found.removed.push({
         what: `${file}: statusLine unwrapped to the host's own command (${manifest.statusLine.host})`,
       });
     } else if (undone.state === 'removed') {
-      tally.removed.push({ what: `${file}: statusLine (the persona badge)` });
+      found.removed.push({ what: `${file}: statusLine (the persona badge)` });
     } else if (undone.state === 'changed') {
-      tally.left.push({
+      found.left.push({
         what: `${file}: statusLine`,
         why: 'the host runs a different command than the one install placed',
       });
@@ -286,14 +307,14 @@ function restoreSettings(
       changed = true;
       for (const command of manifest.hookCommands) {
         if (before.has(command) && !after.has(command)) {
-          tally.removed.push({ what: `${file}: hook registration ${command}` });
+          found.removed.push({ what: `${file}: hook registration ${command}` });
         }
       }
     }
     const still = registeredCommands(next);
     for (const command of manifest.hookCommands) {
       if (still.has(command)) {
-        tally.left.push({
+        found.left.push({
           what: `${file}: hook registration ${command}`,
           why: 'its entry also runs a command the host placed, so it is not wholly install’s to remove',
         });
@@ -301,12 +322,17 @@ function restoreSettings(
     }
   }
 
-  if (!changed || dry) return;
-  if (Object.keys(next).length === 0) {
-    dropFile(harnessDir, file);
-  } else {
-    writeFileSync(file, settingsJson(next, text));
-  }
+  settle(
+    tally,
+    found,
+    file,
+    !changed || dry
+      ? undefined
+      : () => {
+          if (Object.keys(next).length === 0) dropFile(harnessDir, file);
+          else replaceFile(file, settingsJson(next, text));
+        },
+  );
 }
 
 /** The lines install inserted into host-owned text files — omp's `config.yml` — by
@@ -320,13 +346,23 @@ function undoHostEdits(
   for (const [rel, edit] of Object.entries(edits)) {
     const file = resolve(harnessDir, rel);
     if (!existsSync(file)) continue;
+    const found: Tally = { removed: [], left: [] };
     if (edit.migrated === true) {
-      tally.left.push({
+      found.left.push({
         what: file,
         why: 'an install from before edits were recorded may have changed more of this file than the lines adopted — a value it turned (`showHookStatus`), a segment it put in a list of yours — and nothing records which, so it is left as it stands; the lines that were adopted are the ones taken out',
       });
     }
-    const text = readFileSync(file, 'utf8');
+    let text: string;
+    try {
+      text = readFileSync(file, 'utf8');
+    } catch (error) {
+      tally.left.push({
+        what: file,
+        why: `it could not be read (${reasonOf(error)}), so the lines install put there stay with it`,
+      });
+      continue;
+    }
     const undone = undoHunks(text, edit.hunks);
     for (const { hunk, removed, changed, holding } of undone.results) {
       const said = (lines: readonly string[]): string =>
@@ -339,27 +375,32 @@ function undoHostEdits(
         hunk.before.length === 1 &&
         hunk.before[0]?.trim() === hunk.after[0]?.trim();
       if (removed.length > 0 && !terminatorOnly) {
-        tally.removed.push({ what: `${file}: ${said(removed)}` });
+        found.removed.push({ what: `${file}: ${said(removed)}` });
       }
       if (changed.length > 0) {
-        tally.left.push({
+        found.left.push({
           what: `${file}: ${said(changed)}`,
           why: 'the host has changed or removed what install wrote there, so what stands there is the host’s',
         });
       }
       if (holding.length > 0) {
-        tally.left.push({
+        found.left.push({
           what: `${file}: ${said(holding)}`,
           why: 'lines the host wrote stand beneath it, so it stays with them',
         });
       }
     }
-    if (undone.text === text || dry) continue;
-    if (edit.created && undone.text === '') {
-      dropFile(harnessDir, file);
-    } else {
-      writeFileSync(file, undone.text);
-    }
+    settle(
+      tally,
+      found,
+      file,
+      undone.text === text || dry
+        ? undefined
+        : () => {
+            if (edit.created && undone.text === '') dropFile(harnessDir, file);
+            else replaceFile(file, undone.text);
+          },
+    );
   }
 }
 
@@ -399,6 +440,15 @@ function modelRolesBlock(text: string): Set<string> {
   return block;
 }
 
+/** The text of the file at `file`; `undefined` where it is absent or cannot be read. */
+function readableText(file: string): string | undefined {
+  try {
+    return readFileSync(file, 'utf8');
+  } catch {
+    return undefined;
+  }
+}
+
 /**
  * An earlier installation's host edits without the `modelRoles` bindings it seeded:
  * which model a role runs on is the host's own setting
@@ -414,9 +464,10 @@ function keepingModelRoles(
   const out: Record<string, HostEdit> = {};
   for (const [rel, edit] of Object.entries(edits)) {
     const file = resolve(harnessDir, rel);
-    const block = existsSync(file)
-      ? modelRolesBlock(readFileSync(file, 'utf8'))
-      : new Set<string>();
+    // A file that cannot be read has no block to keep; undoing its edits names it.
+    const text = readableText(file);
+    const block =
+      text === undefined ? new Set<string>() : modelRolesBlock(text);
     const kept: string[] = [];
     const hunks = edit.hunks.flatMap((hunk) => {
       if (hunk.before.length > 0) {
@@ -464,7 +515,7 @@ function unrecordedStatusLine(
   const file = join(harnessDir, rel);
   const { edit } = ensureStatusSegment(file, host, { adopt: true, dry: true });
   if (edit !== undefined) return { [rel]: edit };
-  if (/^statusLine\s*:/m.test(readFileSync(file, 'utf8')))
+  if (/^statusLine\s*:/m.test(readableText(file) ?? ''))
     tally.left.push({
       what: file,
       why: `${adapter.name} was installed before install recorded its edits to this file, and the status line layout there is not byte for byte the one it wrote, so it cannot be told from yours and stands as it is`,
@@ -575,35 +626,41 @@ function removeRuntimeStanza(
   });
   if (removal === undefined) return;
   const { rest, removed, changed, left } = removal;
+  const found: Tally = { removed: [], left: [] };
   if (rest === null) {
-    tally.removed.push({
+    found.removed.push({
       what: `${file} (the runtime config: ${adapter.name} was its last harness)`,
       outside: { area: file, noun: 'runtime config' },
     });
   } else if (removed.length > 0) {
-    tally.removed.push({
+    found.removed.push({
       what: `${file}: ${removed.join(', ')}`,
       outside: { area: file, noun: 'runtime config' },
     });
   }
   if (changed.length > 0) {
-    tally.left.push({
+    found.left.push({
       what: `${file}: ${changed.join(', ')}`,
       why: 'the host changed what install wrote there since install',
     });
   }
   if (left.length > 0) {
-    tally.left.push({
+    found.left.push({
       what: `${file}: ${left.join(', ')}`,
       why: 'the host placed them, so the file stays with them',
     });
   }
-  if (dry) return;
-  if (rest === null) {
-    unlinkSync(file);
-  } else if (removed.length > 0) {
-    writeFileSync(file, serializeRuntimeConfig(rest));
-  }
+  settle(
+    tally,
+    found,
+    file,
+    dry || (rest !== null && removed.length === 0)
+      ? undefined
+      : () => {
+          if (rest === null) unlinkSync(file);
+          else replaceFile(file, serializeRuntimeConfig(rest));
+        },
+  );
 }
 
 const plural = (n: number, noun: string): string =>
