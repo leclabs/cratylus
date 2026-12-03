@@ -1,17 +1,14 @@
 import type { Ruleset } from '@cratylus/schema';
 
-/** The integration branch: the remote's default branch unless the project's context names another. */
+/** The integration branch, adopted by its name. */
 export const integrationBranch: Ruleset = {
   name: 'integration-branch',
-  description:
-    "Integrates into the remote's default branch unless the project's context names another.",
+  description: 'Adopts the integration branch by its name.',
   rules: [
     {
       name: 'integration-branch',
-      description:
-        "Work integrates into the remote's default branch unless the project's context names another.",
-      statement:
-        "Integration branch: the remote's default branch, unless the project's context names another; with neither, escalated to the product owner.",
+      description: 'Work integrates into the integration branch.',
+      statement: 'Work integrates into the integration branch.',
     },
   ],
 };

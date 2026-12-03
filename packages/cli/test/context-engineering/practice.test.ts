@@ -40,6 +40,12 @@ it('context-engineering/practice: a practice is adopted by its name', () => {
       body: 'This project practises behaviour-driven development.',
     },
     {
+      ruleset: 'integration-branch',
+      rule: 'integration-branch',
+      description: 'Work integrates into the integration branch.',
+      body: 'Work integrates into the integration branch.',
+    },
+    {
       ruleset: 'conventional-commits',
       rule: 'conventional-commits-adopted',
       description: 'Commit messages follow Conventional Commits 1.0.0.',
