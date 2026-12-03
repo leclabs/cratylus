@@ -179,8 +179,10 @@ function replaceFile(path: string, text: string): void {
     dirname(target),
     `.${basename(target)}.${process.pid}.cratylus`,
   );
-  // Exclusive: an entry already at the name is refused (EEXIST) and never touched.
-  const fd = openSync(temp, 'wx');
+  // Exclusive: an entry already at the name is refused (EEXIST) and never touched. A copy
+  // of existing settings is owner-only until it takes the original's mode, so a run cut
+  // short leaves no copy more readable than the original.
+  const fd = openSync(temp, 'wx', exists ? 0o600 : 0o666);
   try {
     try {
       writeFileSync(fd, text);

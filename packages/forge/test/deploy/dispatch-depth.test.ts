@@ -319,12 +319,15 @@ describe('raiseDispatchDepth on a YAML file', () => {
     expect(readFileSync(file, 'utf8')).toBe(text);
   });
 
-  it('keeps the file’s mode, whatever the process’s umask would give a new file', () => {
-    const file = config('theme: dark\n');
-    chmodSync(file, 0o666);
-    expect(raise(file).state).toBe('raised');
-    expect(statSync(file).mode & 0o7777).toBe(0o666);
-  });
+  it.each([0o666, 0o600])(
+    'keeps the file’s mode %o, whatever the process’s umask would give a new file',
+    (mode) => {
+      const file = config('theme: dark\n');
+      chmodSync(file, mode);
+      expect(raise(file).state).toBe('raised');
+      expect(statSync(file).mode & 0o7777).toBe(mode);
+    },
+  );
 });
 
 describe('raiseDispatchDepth on a JSON document', () => {
