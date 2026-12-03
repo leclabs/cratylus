@@ -114,6 +114,7 @@ import {
   readModelRoles,
   sessionAgentHiding,
 } from '../../deploy/read-settings.js';
+import { reasonOf } from '../../deploy/replace-file.js';
 import { harnessDirIn } from '../../deploy/scope.js';
 import {
   type OfferedRuleset,
@@ -635,11 +636,16 @@ async function install(opts: InstallCmdOpts): Promise<number> {
       : hostConfigPath(statusHost.configRels, harnessDir);
   // Hidden: the host turned the row beneath the editor off, and its layout does not
   // list the segment that shows the session's agent inside the line instead.
+  // A file that cannot be read is left alone and named as a warning, the install carrying on.
+  const statusRead =
+    statusFile !== undefined && existsSync(statusFile)
+      ? readText(statusFile)
+      : undefined;
   const hidden =
     statusHost !== undefined &&
     statusFile !== undefined &&
-    existsSync(statusFile) &&
-    hidesExtensionStatus(readFileSync(statusFile, 'utf8')) &&
+    typeof statusRead?.text === 'string' &&
+    hidesExtensionStatus(statusRead.text) &&
     ensureStatusSegment(statusFile, statusHost, { dry: true }).state !==
       'present';
   // At project scope: whether the user's settings, with the project's over them, hide
@@ -800,6 +806,11 @@ async function install(opts: InstallCmdOpts): Promise<number> {
       found.detail.push(
         `  statusLine: ${statusFile} — the session's agent stays hidden, as answered`,
       );
+    if (statusRead?.error !== undefined) {
+      found.warnings.push(
+        `did not read ${statusFile}: ${statusRead.error}; whether its status line shows the session's agent is left as it stands, and the file is left alone`,
+      );
+    }
     found.displayOpen = displayOpen;
     // The models the product owner chose, bound in the host's own model roles and recorded
     // nowhere as cratylus's: upgrade and uninstall keep them
@@ -1093,6 +1104,15 @@ function uninstallCommand(
   scope: InstallScope,
 ): string {
   return `${CLI_BIN} uninstall --harness ${adapter.name}${scope === 'project' ? ' --scope project' : ''}`;
+}
+
+/** The text of the file at `path`, or why it cannot be read. */
+function readText(path: string): { text?: string; error?: string } {
+  try {
+    return { text: readFileSync(path, 'utf8') };
+  } catch (error) {
+    return { error: reasonOf(error) };
+  }
 }
 
 /** The host config file a harness reads its settings from: the FIRST that exists,
