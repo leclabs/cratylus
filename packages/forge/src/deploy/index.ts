@@ -45,6 +45,10 @@ export {
   unregisterHookCommands,
 } from './manifest.js';
 
+// The host's dispatch depth: raised to the team's where it is shorter, by text edit as
+// the model roles are bound, and recorded nowhere as cratylus's.
+export { raiseDispatchDepth } from './dispatch-depth.js';
+
 // The host's `modelRoles` mapping: the entries agents' model roles need, added by text
 // insertion so every other byte of the host-owned config survives.
 export { addModelRoles } from './model-roles.js';
