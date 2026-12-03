@@ -116,8 +116,7 @@ A rule is stated with why it holds, and your agents follow it in every session o
 ruleset is a named set of rules offered together (`behaviour-driven-development`,
 `context-engineering`, `integration-branch`, `conventional-commits`, `commit-discipline`,
 `established-libraries`, `green-field`, `clean-cutover`). `behaviour-driven-development` adopts that practice by its
-name alone; `integration-branch` has your work integrate into the remote's default branch, unless
-your project's context names another, with neither escalated to you; and `context-engineering`
+name alone; `integration-branch` adopts the integration branch by its name alone; and `context-engineering`
 adopts ten principles of context engineering, each by its name.
 On a terminal, install offers each ruleset in turn: all its rules, rule by rule, or none, which is
 the default. `--rules <name,…>`
