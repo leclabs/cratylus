@@ -6,27 +6,31 @@
 // the tier roles they alias — and moves only the entries the caller vouches are its
 // own seed. It never changes another entry that is already there.
 //
+// Every write replaces the file whole (`replace-file.ts`, the one writer of the host's
+// settings), so a write that fails leaves the file as it was.
+//
 // THE FILE IS HOST-OWNED, so it is EDITED, never re-emitted. The write is a text
 // insertion of whole lines: no YAML library reads the file and no serializer writes
 // it, because either would rewrite the product owner's comments, quoting, key order and
 // unrelated keys — every byte that is not the new entry must survive. What the
 // insertion cannot safely extend (a flow mapping, a scalar, an anchor, an alias, a
 // tag, a block scalar, a mapping whose entries are not `key: value` lines) is left
-// untouched and reported, and the caller carries on. The one exception is a file that
+// untouched and reported, and the caller carries on; so is a file it cannot read or
+// write, named with the error's message. The one exception is a file that
 // is a single JSON document, which has no comments or quoting to lose: it is written
 // back whole, and only where writing it back unchanged reproduces it byte for byte.
 //
 // It takes the path and the wanted entries as DATA: which harness, which role and
 // which alias are the caller's facts, so nothing here imports an adapter.
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
 import {
   type HostEdit,
   type LineHunk,
   adoptedHunk,
   lineHunks,
 } from './manifest.js';
+import { reasonOf, replaceFile } from './replace-file.js';
 import {
   TOP_LEVEL_KEY,
   inlineValue,
@@ -127,6 +131,26 @@ export function addModelRoles(
   wanted: readonly ModelRoleEntry[],
   opts: AddModelRolesOpts = {},
 ): AddModelRolesResult {
+  try {
+    return add(path, wanted, opts);
+  } catch (error) {
+    return {
+      path,
+      added: [],
+      wrote: false,
+      refused: reasonOf(error),
+      current: {},
+      host: [],
+      retargeted: [],
+    };
+  }
+}
+
+function add(
+  path: string,
+  wanted: readonly ModelRoleEntry[],
+  opts: AddModelRolesOpts,
+): AddModelRolesResult {
   const dry = opts.dry ?? false;
   const exists = existsSync(path);
   const text = exists ? readFileSync(path, 'utf8') : '';
@@ -162,8 +186,7 @@ export function addModelRoles(
       return { path, added, wrote: false, ...rest };
     }
     if (dry) return { path, added, wrote: false, ...rest };
-    mkdirSync(dirname(path), { recursive: true });
-    writeFileSync(path, next);
+    replaceFile(path, next);
     const hunks = [...lineHunks(moved, next), ...adopted(next)];
     return {
       path,
@@ -480,7 +503,7 @@ function addJsonModelRoles(
   const next: Record<string, string> = { ...held };
   for (const e of [...retargeted, ...added]) next[e.role] = e.value;
   const written = `${JSON.stringify({ ...doc, modelRoles: next }, null, JSON_LAYOUTS[layout])}${terminator}`;
-  writeFileSync(path, written);
+  replaceFile(path, written);
   return {
     ...result,
     wrote: true,

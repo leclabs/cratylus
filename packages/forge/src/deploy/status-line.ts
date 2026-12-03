@@ -11,18 +11,20 @@
 // text — whole lines inserted, no library reading it and none writing it — for the
 // reason `model-roles.ts` gives: a serializer would rewrite the product owner's comments,
 // quoting, key order and unrelated keys, and every byte that is not the new entry must
-// survive. What an insertion cannot safely extend is left untouched and reported.
+// survive. What an insertion cannot safely extend is left untouched and reported, as is a
+// file that cannot be read or written; every write replaces the file whole
+// (`replace-file.ts`), so a write that fails leaves it as it was.
 //
 // An earlier install also set or wrapped Claude Code's one `settings.json` status-line
 // command; `restoreHostStatusLine` undoes that from its record.
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
 import type {
   StatusLayout,
   StatusSegmentHost,
 } from '../core/harness-adapter.js';
 import { type HostEdit, adoptedHunk, lineHunks } from './manifest.js';
+import { reasonOf, replaceFile } from './replace-file.js';
 import { settingsJson } from './settings-json.js';
 import {
   inlineValue,
@@ -523,6 +525,24 @@ export function ensureStatusSegment(
   host: StatusSegmentHost,
   opts: EnsureStatusSegmentOpts = {},
 ): StatusSegmentResult {
+  try {
+    return ensure(path, host, opts);
+  } catch (error) {
+    return {
+      path,
+      state: 'refused',
+      wrote: false,
+      written: [],
+      refused: reasonOf(error),
+    };
+  }
+}
+
+function ensure(
+  path: string,
+  host: StatusSegmentHost,
+  opts: EnsureStatusSegmentOpts,
+): StatusSegmentResult {
   const dry = opts.dry ?? false;
   const segment = host.segment;
   const layout = host.defaultLayout;
@@ -543,8 +563,7 @@ export function ensureStatusSegment(
     written: readonly string[],
   ): StatusSegmentResult => {
     if (dry) return { path, state: 'added', wrote: false, written };
-    mkdirSync(dirname(path), { recursive: true });
-    writeFileSync(path, next);
+    replaceFile(path, next);
     return {
       path,
       state: 'added',
@@ -577,7 +596,7 @@ export function ensureStatusSegment(
             [{ at: i, replace: line.replace(HIDDEN_ROW, '$1true') }],
             eol,
           );
-      if (next !== undefined) writeFileSync(path, next);
+      if (next !== undefined) replaceFile(path, next);
       return {
         ...left,
         wrote: !dry,
