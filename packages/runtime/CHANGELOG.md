@@ -1,5 +1,12 @@
 # @cratylus/runtime
 
+## 0.22.1
+
+### Patch Changes
+
+- 4c65b41: Each field of a rule, a ruleset, an agent and an entry names who reads it, and the command's purpose restates the domain model's: every text an agent reads, from cratylus or from the team, is context one agent writes for another, by Cratylic context design.
+- 7ed1670: The orientation, the help's purpose line and the package description name the product owner in the third person, as the domain model's purpose does, so the text reads true to the agent reading it in its system prompt as well as to the product owner at the command line.
+
 ## 0.22.0
 
 ### Minor Changes

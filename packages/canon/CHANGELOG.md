@@ -1,5 +1,18 @@
 # @cratylus/canon
 
+## 0.29.0
+
+### Minor Changes
+
+- 92b7ffa: A concept's text in every installed rule and profile value is its record's precising definition, composed from the domain model when canon is built: canon's build writes each record's Cratylic name and definition, and the ten context-engineering rules, the green-field rule and the profile values that carry a concept with a record take their text from it. The backbrief now opens with "the business analyst's to the product owner", and the issue tracker is "the project's own, where it has one: the business analyst's memory of the user stories, beside the domain model's of their meaning". The domain-model value is the record's definition, and where the domain model lives, `design/model/`, is the note on each memory entry that holds it.
+- cecf92b: The team's dispatch depth is shipped and a short one escalated. The canon declares the dispatch depth its team needs, two: the business analyst dispatches a tech lead, who dispatches a software engineer, a test engineer or a code reviewer. A user installation raises a shorter omp `task.maxRecursionDepth` to 2 in the user's own settings and names the change, keeping one at 2 or more, or unlimited; a project installation leaves the setting and names raising it to 2 as the next step; a session starting under a shorter one names to the product owner that it falls short of the team's two. Uninstall leaves the setting as it stands.
+
+### Patch Changes
+
+- Updated dependencies [4c65b41]
+- Updated dependencies [cecf92b]
+  - @cratylus/schema@0.18.0
+
 ## 0.28.0
 
 ### Minor Changes
