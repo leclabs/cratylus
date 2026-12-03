@@ -1,5 +1,13 @@
 # @cratylus/forge
 
+## 0.28.1
+
+### Patch Changes
+
+- 4b67a1a: Every write install makes to omp's own settings file replaces it whole, as raising the dispatch depth already did: the model roles and the status line are written to a file beside it, owner-only, given the file's mode, and renamed over it, so a write that fails leaves the settings as they were. A user install over a settings file it cannot read no longer stops at the model roles: each step leaves the file alone and names it in a warning, and install completes the rest.
+- 68a35ff: Uninstall takes an earlier layout's stanza out of the shared agent runtime config by replacing the file whole, as it does omp's settings: a write that fails leaves the file as it was and is named in the report as left, with the reason, and a runtime config uninstall cannot read is left and named, the uninstall carrying on.
+- edbaa6b: Uninstall writes omp's own settings as install does: an earlier layout's lines in `config.yml` and its status line in the settings file are taken out by replacing the file whole, so a write that fails leaves the settings as they were and is named in the report as left, with the reason. A settings file uninstall cannot read is left and named, and the uninstall carries on.
+
 ## 0.28.0
 
 ### Minor Changes
