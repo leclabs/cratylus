@@ -12,6 +12,7 @@ import {
   readFileSync,
   readdirSync,
   rmSync,
+  statSync,
   symlinkSync,
   writeFileSync,
 } from 'node:fs';
@@ -292,6 +293,37 @@ describe('raiseDispatchDepth on a YAML file', () => {
     expect(readFileSync(real, 'utf8')).toBe(
       'theme: dark\ntask:\n  maxRecursionDepth: 2\n',
     );
+  });
+
+  it('refuses a link that resolves to nothing, leaving it a link', () => {
+    const root = mkdtempSync(join(tmpdir(), 'dispatch-depth-'));
+    roots.push(root);
+    const link = join(root, 'config.yml');
+    symlinkSync(join(root, 'elsewhere.yml'), link);
+    expect(raise(link)).toMatchObject({ state: 'refused', path: link });
+    expect(lstatSync(link).isSymbolicLink()).toBe(true);
+    expect(existsSync(join(root, 'elsewhere.yml'))).toBe(false);
+  });
+
+  it('refuses where an entry holds its temporary name, leaving that entry as it was', () => {
+    const text = 'theme: dark\n';
+    const file = config(text);
+    const leftover = join(file, '..', `.config.yml.${process.pid}.cratylus`);
+    writeFileSync(leftover, 'not mine\n');
+    expect(raise(file)).toMatchObject({
+      state: 'refused',
+      path: file,
+      reason: expect.stringMatching(/EEXIST/),
+    });
+    expect(readFileSync(leftover, 'utf8')).toBe('not mine\n');
+    expect(readFileSync(file, 'utf8')).toBe(text);
+  });
+
+  it('keeps the file’s mode, whatever the process’s umask would give a new file', () => {
+    const file = config('theme: dark\n');
+    chmodSync(file, 0o666);
+    expect(raise(file).state).toBe('raised');
+    expect(statSync(file).mode & 0o7777).toBe(0o666);
   });
 });
 

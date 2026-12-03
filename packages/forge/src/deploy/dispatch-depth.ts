@@ -24,9 +24,10 @@
 // the meaning of (a `...` terminator or a second document after the insertion, a `|+` block
 // scalar whose trailing newlines it would strip) is refused. A file that cannot be read, nor
 // its directory made, nor it written, is refused with the error's message. The file is
-// replaced whole, never truncated in place: the edited text is written beside the file a
-// link resolves to, with its mode, and renamed over it, so a failed write leaves the
-// original bytes and a linked settings file stays linked.
+// replaced whole, never truncated in place: the edited text is written to a file of its
+// own, created afresh beside the file a link resolves to, given that file's mode, and
+// renamed over it, so a failed write leaves the original bytes and a linked settings file
+// stays linked; a link that resolves to nothing is refused.
 //
 // Nothing of it is recorded as cratylus's: the setting is the product owner's from then on.
 //
@@ -36,8 +37,12 @@
 import {
   constants,
   accessSync,
+  chmodSync,
+  closeSync,
   existsSync,
+  lstatSync,
   mkdirSync,
+  openSync,
   readFileSync,
   realpathSync,
   renameSync,
@@ -159,12 +164,14 @@ function raise(
   };
 }
 
-/** `path` holding `text`, replaced whole: written beside the file a link at `path`
- *  resolves to, with that file's mode, then renamed over it, so a failure leaves the
- *  original as it was; a file its owner may not write is refused as a write would be.
- *  An absent file is created with its directory. */
+/** `path` holding `text`, replaced whole: written to a file created afresh beside the
+ *  file a link at `path` resolves to, given that file's mode, then renamed over it, so a
+ *  failure leaves the original as it was. A file its owner may not write, a link that
+ *  resolves to nothing, and a leftover at the temporary name are refused, nothing
+ *  touched. An absent file is created with its directory. */
 function replaceFile(path: string, text: string): void {
-  const exists = existsSync(path);
+  const exists = lstatSync(path, { throwIfNoEntry: false }) !== undefined;
+  // A dangling link throws ENOENT here: refused, the link left as it is.
   const target = exists ? realpathSync(path) : path;
   if (exists) accessSync(target, constants.W_OK);
   mkdirSync(dirname(target), { recursive: true });
@@ -172,10 +179,16 @@ function replaceFile(path: string, text: string): void {
     dirname(target),
     `.${basename(target)}.${process.pid}.cratylus`,
   );
+  // Exclusive: an entry already at the name is refused (EEXIST) and never touched.
+  const fd = openSync(temp, 'wx');
   try {
-    writeFileSync(temp, text, {
-      mode: exists ? statSync(target).mode & 0o777 : 0o666,
-    });
+    try {
+      writeFileSync(fd, text);
+    } finally {
+      closeSync(fd);
+    }
+    // Set after creation, so the process's umask does not narrow it.
+    if (exists) chmodSync(temp, statSync(target).mode & 0o7777);
     renameSync(temp, target);
   } catch (error) {
     rmSync(temp, { force: true });
