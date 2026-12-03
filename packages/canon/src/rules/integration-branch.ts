@@ -11,7 +11,7 @@ export const integrationBranch: Ruleset = {
       description:
         "Work integrates into the remote's default branch unless the project's context names another.",
       statement:
-        "The integration branch is the remote's default branch, unless the project's context names another; with neither, it is escalated to the product owner.",
+        "Integration branch: the remote's default branch, unless the project's context names another; with neither, escalated to the product owner.",
     },
   ],
 };
