@@ -1,7 +1,7 @@
 {
   "name": "@cratylus/canon",
   "version": "0.28.0",
-  "description": "The canon cratylus ships — its agents, rules and the factors' values, each concept as its Cratylic name with its precising definition where it needs one, in its bounded context, as typed TS source. Markdown is a projection of these modules.",
+  "description": "The canon cratylus ships — its agents, rules and the factors' values, each concept as its Cratylic name with its precising definition where it needs one, in its bounded context, as typed TS source; the concept text is composed from the domain model's records when the canon is built. Markdown is a projection of these modules.",
   "license": "MIT",
   "engines": {
     "node": ">=22"
@@ -15,13 +15,14 @@
   },
   "files": ["dist"],
   "scripts": {
-    "build": "pnpm run clean && tsc -p tsconfig.build.json",
+    "build": "pnpm run clean && pnpm run concept-records && tsc -p tsconfig.build.json",
     "clean": "rm -rf dist",
-    "dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
+    "concept-records": "node tooling/concept-records.ts",
+    "dev": "pnpm run concept-records && tsc -p tsconfig.build.json --watch --preserveWatchOutput",
     "prepack": "pnpm run build",
-    "test": "vitest run",
-    "typecheck": "tsc --noEmit",
-    "typecheck:test": "tsc -p tsconfig.test.json"
+    "test": "pnpm run concept-records && vitest run",
+    "typecheck": "pnpm run concept-records && tsc --noEmit",
+    "typecheck:test": "pnpm run concept-records && tsc -p tsconfig.test.json"
   },
   "dependencies": {
     "@cratylus/schema": "workspace:*"

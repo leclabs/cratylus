@@ -4,6 +4,7 @@
 // from the industry's code reviewer.
 
 import type { RoleProfile } from '../compose.js';
+import { DOMAIN_MODEL_PATH } from '../domain-model-path.js';
 import { reviewRequest } from '../factors/assignment/review-request.js';
 import { missionCommand } from '../factors/autonomy/mission-command.js';
 import { decisionRationale } from '../factors/communication-style/decision-rationale.js';
@@ -57,7 +58,7 @@ export const codeReviewerRole: RoleProfile = {
       { value: frontierOtherFamily, slot: 'tier' },
       { value: xhigh, slot: 'effort' },
     ],
-    memory: [domainModel],
+    memory: [{ value: domainModel, note: DOMAIN_MODEL_PATH }],
     assignment: [reviewRequest],
     deliverable: [codeReview],
     guardrails: [honesty],

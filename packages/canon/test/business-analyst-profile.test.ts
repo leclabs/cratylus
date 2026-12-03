@@ -6,6 +6,7 @@ import { adapterByName } from '@cratylus/forge/adapters/registry';
 import { projectPluginSet } from '@cratylus/forge/project';
 import type { FactorMeta } from '@cratylus/schema';
 import { describe, expect, it } from 'vitest';
+import { DOMAIN_MODEL_PATH } from '../src/domain-model-path.js';
 import { backbrief } from '../src/factors/deliverable/backbrief.js';
 import { domainModel } from '../src/factors/memory/domain-model.js';
 import { issueTracker } from '../src/factors/memory/issue-tracker.js';
@@ -43,14 +44,19 @@ const decided: Record<string, [string, (line: string) => boolean]> = {
     }).flatMap(([section, values]) =>
       Object.entries(values).map(([key, value]) => {
         const { name, body } = parts(value);
+        // The domain model's entry carries where it lives as its note.
+        const head =
+          key === 'domainModel'
+            ? `- **${name}** (${DOMAIN_MODEL_PATH})`
+            : `- **${name}**`;
         return [
           key,
           [
             section,
             (l: string) =>
               body
-                ? l.startsWith(`- **${name}**`) && l.endsWith(` — ${body}`)
-                : l === `- **${name}**`,
+                ? l.startsWith(head) && l.endsWith(` — ${body}`)
+                : l === head,
           ],
         ];
       }),

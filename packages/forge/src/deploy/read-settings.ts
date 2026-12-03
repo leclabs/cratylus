@@ -44,6 +44,21 @@ export function readModelRoles(path: string): ReadonlyMap<string, string> {
   );
 }
 
+/**
+ * The dispatch depth the settings file at `path` sets under the dotted key path
+ * `setting` (omp: `task.maxRecursionDepth`), a negative value being unlimited.
+ * `undefined` where the file does not set it to an integer: absent, null, or any other
+ * value, which the harness then reads as unset or as no depth at all.
+ */
+export function readDispatchDepth(
+  path: string,
+  setting: string,
+): number | undefined {
+  let node: unknown = readSettings(path);
+  for (const key of setting.split('.')) node = mappingOf(node)?.[key];
+  return typeof node === 'number' && Number.isInteger(node) ? node : undefined;
+}
+
 /** The `statusLine` keys that decide whether the session's agent shows. */
 const STATUS_KEYS = [
   'showHookStatus',

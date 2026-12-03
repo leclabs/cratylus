@@ -65,6 +65,18 @@
 // says only that it was answered, never what, so no later install asks for it or applies
 // it again, and upgrade and uninstall leave the setting as the host has it. Where it can
 // neither be told nor asked, it is named as a next step beside the unbound tiers.
+//
+// SO IS HOW FAR DISPATCH GOES (design/decisions/install-raises-a-short-dispatch-depth.md).
+// The team is generations deep, and the harness limits how many a session's dispatches
+// go (omp: `task.maxRecursionDepth`, in the settings model roles live in). A user
+// installation raises one short of the team's, the setting absent included, to exactly
+// the team's in the host's own settings and names the edit; a depth at or past the
+// team's, or unlimited, is left and nothing is said. It asks nothing, and records
+// nothing as cratylus's, so uninstall leaves the setting as it stands; an upgrade, being
+// an install, raises a depth lowered since. A settings file it cannot safely extend is
+// left and named as a warning. A project
+// installation writes no setting: it reads the project's over the user's and, where
+// the depth in effect falls short, names raising it as a next step.
 
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -81,6 +93,7 @@ import {
   adapterByName,
 } from '../../adapters/registry/index.js';
 import { CLI_BIN } from '../../bin-name.js';
+import type { DispatchDepthHost } from '../../core/harness-adapter.js';
 import {
   addModelRoles,
   ensureStatusSegment,
@@ -91,11 +104,13 @@ import {
   placeOwnedRoot,
   placementOf,
   projectOf,
+  raiseDispatchDepth,
   readInstallationRecord,
   readManifest,
   rootFiles,
 } from '../../deploy/index.js';
 import {
+  readDispatchDepth,
   readModelRoles,
   sessionAgentHiding,
 } from '../../deploy/read-settings.js';
@@ -679,6 +694,52 @@ async function install(opts: InstallCmdOpts): Promise<number> {
   }
   const displayOpen = hidden && !statusAnswered;
 
+  // ── HOW FAR DISPATCH GOES ───────────────────────────────────────────────────
+  // The team's dispatch depth against the harness's own setting. A user installation
+  // raises it in the user's settings (`apply`); a project installation writes nothing,
+  // and where the depth in effect — the project's setting over the user's over the
+  // harness's default — falls short, names raising it.
+  const depthHost = adapter.dispatchDepth;
+  const teamDepth = tree.dispatchDepth;
+  const depthUserFile =
+    depthHost === undefined || teamDepth <= 0
+      ? undefined
+      : hostConfigPath(depthHost.configRels, harnessDirIn(adapter, opts.home));
+  let depthShort:
+    | {
+        setting: string;
+        team: number;
+        value: number;
+        file?: string;
+        own: boolean;
+      }
+    | undefined;
+  if (
+    scope === 'project' &&
+    depthHost !== undefined &&
+    depthUserFile !== undefined
+  ) {
+    const projectFile = hostConfigPath(depthHost.projectConfigRels, harnessDir);
+    const own = readDispatchDepth(projectFile, depthHost.setting);
+    const mine = readDispatchDepth(depthUserFile, depthHost.setting);
+    const value = own ?? mine ?? depthHost.harnessDefault;
+    if (value >= 0 && value < teamDepth) {
+      const file =
+        own !== undefined
+          ? projectFile
+          : mine !== undefined
+            ? depthUserFile
+            : undefined;
+      depthShort = {
+        setting: depthHost.setting,
+        team: teamDepth,
+        value,
+        own: own !== undefined,
+        ...(file === undefined ? {} : { file }),
+      };
+    }
+  }
+
   const placedTree: ProjectedTree = rendered.report;
 
   // Whether this project installation made the project's harness directory, which its
@@ -760,6 +821,13 @@ async function install(opts: InstallCmdOpts): Promise<number> {
         found.routes.push(`${e.role} → ${e.value}`);
       }
     }
+    if (
+      scope === 'user' &&
+      depthHost !== undefined &&
+      depthUserFile !== undefined
+    ) {
+      raiseDepth(found, depthUserFile, adapter, depthHost, teamDepth, dry);
+    }
     found.unbound.push(
       ...tierRoles.filter((t) => !hostBound.has(t) && !bound.has(t)),
     );
@@ -809,6 +877,7 @@ async function install(opts: InstallCmdOpts): Promise<number> {
         open: rulesOpen,
       },
       config: configFile,
+      ...(depthShort === undefined ? {} : { dispatchDepth: depthShort }),
       ...(projectHiding === undefined ||
       userStatusFile === undefined ||
       projectStatusFile === undefined
@@ -881,6 +950,16 @@ function describe(
       projectKeys: readonly string[];
       userKeys: readonly string[];
       userAnswered: boolean;
+    };
+    /** At project scope, where the depth in effect falls short of the team's: the
+     *  setting, the team's depth, the value in effect, the file that sets it (absent
+     *  where the harness's default holds) and whether that is the project's own. */
+    dispatchDepth?: {
+      setting: string;
+      team: number;
+      value: number;
+      file?: string;
+      own: boolean;
     };
     dry: boolean;
   },
@@ -983,6 +1062,13 @@ function describe(
               ? `show the session's agent, which your own settings hide by ${list(ctx.agentHidden.userKeys)} in ${ctx.agentHidden.userFile}: that is your own setting, answered at an earlier user install, to change there, and a project installation writes no status line choice`
               : `show the session's agent, which your own settings hide: ${CLI_BIN} install --scope user --agent-status show, since a project installation writes no status line choice`,
         ]),
+    ...(ctx.dispatchDepth === undefined
+      ? []
+      : [
+          ctx.dispatchDepth.own
+            ? `raise ${ctx.dispatchDepth.setting}, ${ctx.dispatchDepth.value} in ${ctx.dispatchDepth.file}, to ${ctx.dispatchDepth.team}, the team's dispatch depth: that is the project's setting, to change there, and a project installation writes no setting`
+            : `raise ${ctx.dispatchDepth.setting}, ${ctx.dispatchDepth.value} (${ctx.dispatchDepth.file === undefined ? `${adapter.name}'s default` : `set in ${ctx.dispatchDepth.file}`}), to ${ctx.dispatchDepth.team}, the team's dispatch depth: in your own ${adapter.name} settings or with ${CLI_BIN} install --scope user, since a project installation writes no setting`,
+        ]),
     ...(ctx.rules.open
       ? [
           `choose the rules your agents follow in every project (rulesets: ${list(tree.rulesets.map((s) => s.name))}): run install again on a terminal to be asked, or pass --rules <ruleset-or-rule,…> (or --rules none)`,
@@ -1017,6 +1103,34 @@ function hostConfigPath(
 ): string {
   const candidates = configRels.map((rel) => join(harnessDir, rel));
   return candidates.find((p) => existsSync(p)) ?? (candidates[0] as string);
+}
+
+/**
+ * Raise the harness's dispatch depth in the user's settings at `path` to the team's,
+ * where it is shorter, and name the edit. The setting is the product owner's from then
+ * on: recorded nowhere as cratylus's. A file the edit cannot safely extend is left, and
+ * named as a warning with the setting to raise by hand. A failure to edit is reported,
+ * and the install itself still succeeds.
+ */
+function raiseDepth(
+  found: Findings,
+  path: string,
+  adapter: HarnessAdapter,
+  host: DispatchDepthHost,
+  depth: number,
+  dry: boolean,
+): void {
+  const result = raiseDispatchDepth(path, host, depth, { dry });
+  if (result.state === 'refused') {
+    found.warnings.push(
+      `did not raise ${host.setting} in ${path}: ${result.reason}; set ${host.setting} to ${depth} there yourself, since a shorter dispatch depth stops the team's dispatches short`,
+    );
+  } else if (result.state === 'raised') {
+    found.edits.push({
+      path,
+      what: `${host.setting} raised from ${result.from ?? `${adapter.name}'s default ${host.harnessDefault}`} to ${depth}, the team's dispatch depth (your own setting from now on: uninstall keeps it)`,
+    });
+  }
 }
 
 /**

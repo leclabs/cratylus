@@ -138,6 +138,18 @@ export function preserved(h: Host, material: Record<string, string>) {
     } else expect(after, path).toBe(text);
   }
 }
+/** Settings without the team's dispatch depth a user installation raises as the
+ *  host's own setting (design/decisions/install-raises-a-short-dispatch-depth.md);
+ *  the empty document as the empty mapping. */
+function withoutRaisedDepth(settings: unknown): unknown {
+  if (settings === null) return {};
+  if (typeof settings !== 'object') return settings;
+  const { task, ...rest } = settings as Record<string, unknown>;
+  if (typeof task !== 'object' || task === null) return settings;
+  const { maxRecursionDepth, ...others } = task as Record<string, unknown>;
+  if (maxRecursionDepth !== 2) return settings;
+  return Object.keys(others).length === 0 ? rest : { ...rest, task: others };
+}
 // Physical leaves, not stat()-followed copies: a reference remains distinguishable from a copy.
 export function assertOwned(h: Host, before: Tree = {}) {
   const root = owned(h);
@@ -164,10 +176,19 @@ export function assertOwned(h: Host, before: Tree = {}) {
       const text = item.text!;
       let parsed: [unknown, unknown] | undefined;
       try {
-        parsed = [parseYaml(before[path]?.text ?? ''), parseYaml(text)];
+        parsed = [
+          withoutRaisedDepth(parseYaml(before[path]?.text ?? '')),
+          withoutRaisedDepth(parseYaml(text)),
+        ];
       } catch {}
       // Retained host answers may be serialized differently; content defines ownership.
-      if (before[path] && parsed && isDeepStrictEqual(parsed[0], parsed[1]))
+      // The dispatch depth a user installation raises is the host's own setting, no
+      // copy: a settings file holding nothing else was made for it.
+      if (
+        parsed &&
+        isDeepStrictEqual(parsed[0], parsed[1]) &&
+        (before[path] !== undefined || text.includes('maxRecursionDepth'))
+      )
         continue;
       const references = [
         ...text.matchAll(
