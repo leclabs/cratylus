@@ -8,6 +8,30 @@ const model = fileURLToPath(
   new URL('../../../../design/model', import.meta.url),
 );
 
+const ruleBindings = [
+  ['green-field', 'behaviour-driven-development/green-field'],
+  ...[
+    'cratylic-context-design',
+    'maxim-of-quantity',
+    'single-source-of-truth',
+    'living-documentation',
+    'technical-register',
+    'affirmative-instruction',
+    'right-altitude',
+    'context-sharing',
+    'progressive-disclosure',
+    'provenance',
+  ].map(
+    (term) =>
+      [`context-engineering-${term}`, `context-engineering/${term}`] as const,
+  ),
+] as const;
+
+// RAPID slot names are decision classes; only these carry model concepts.
+const slotBindings: Record<string, string> = {
+  'sign-off': 'behaviour-driven-development/sign-off',
+};
+
 function records() {
   return files(model)
     .filter(
@@ -17,14 +41,21 @@ function records() {
         basename(file) !== 'context.md',
     )
     .map((file) => {
-      const [heading, definition] = readFileSync(file, 'utf8')
-        .trim()
-        .split(/\r?\n\r?\n/, 2);
-      if (!heading?.startsWith('# ') || !definition)
+      const heading = /^# (.+)\r?\n([\s\S]*)/m.exec(readFileSync(file, 'utf8'));
+      const name = heading?.[1]?.trim();
+      const definition = heading?.[2]
+        ?.split(/^##/m, 1)[0]
+        ?.split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .join(' ');
+      if (!name || !definition)
         throw new Error(`Expected a heading and definition in ${file}`);
+      const term = basename(file, '.md');
       return {
-        term: basename(file, '.md'),
-        name: heading.slice(2),
+        id: `${basename(dirname(file))}/${term}`,
+        term,
+        name,
         definition,
       };
     });
@@ -51,12 +82,17 @@ it("context-engineering/single-source-of-truth: a concept's text in what cratylu
     ),
   );
   const statements = new Map<string, string>();
+  const statementsById = new Map<string, string>();
   const definitions = new Map<string, string>();
-  for (const { term, name, definition } of concepts) {
+  const definitionsById = new Map<string, string>();
+  for (const { id, term, name, definition } of concepts) {
     const text = clause(definition, nameWords);
     const title = name.charAt(0).toUpperCase() + name.slice(1);
-    statements.set(name.toLowerCase(), `${title}: ${text}.`);
+    const statement = `${title}: ${text}.`;
+    statements.set(name.toLowerCase(), statement);
+    statementsById.set(id, statement);
     definitions.set(term, text);
+    definitionsById.set(id, text);
   }
 
   const h = host();
@@ -68,37 +104,57 @@ it("context-engineering/single-source-of-truth: a concept's text in what cratylu
     success(h.command(['install', '--harness', 'omp', '--rules', rulesets!]));
 
     const installed = join(h.home, '.cratylus/omp');
-    const matchedRules = new Set<string>();
+    const installedStatements = new Map<string, string>();
     for (const file of files(join(installed, 'rules'))) {
       if (!file.endsWith('.md')) continue;
       const statement = markdownBody(file).split(' Why: ', 1)[0]!;
+      installedStatements.set(basename(file, '.md'), statement);
       const name = statement.split(':', 1)[0]!.toLowerCase();
       const expected = statements.get(name);
       if (expected === undefined) continue;
-      matchedRules.add(name);
       expect.soft(statement, relative(installed, file)).toBe(expected);
     }
-    expect.soft(matchedRules).toContain('green-field');
-    expect.soft(matchedRules).toContain('single source of truth');
+    for (const [rule, id] of ruleBindings) {
+      const expected = statementsById.get(id);
+      expect.soft(expected, `record ${id}`).toBeDefined();
+      expect
+        .soft(installedStatements.get(rule), `rules/${rule}.md`)
+        .toBe(expected);
+    }
 
     const analyst = join(installed, 'agents/business-analyst.md');
     const analystTerms = new Set<string>();
+    const matchedSlots = new Set<string>();
     for (const file of files(join(installed, 'agents'))) {
       if (!file.endsWith('.md')) continue;
       for (const line of markdownBody(file).split(/\r?\n/)) {
-        const entry = /^- \*\*([^*]+)\*\*(?: \([^)]+\))?/.exec(line);
+        const entry =
+          /^- (?:([\w-]+)(?: \((.*)\))?: )?\*\*([^*]+)\*\*(.*)$/.exec(line);
         if (!entry) continue;
-        const [label, term = ''] = entry;
+        const [, slot, slotText, term = '', value = ''] = entry;
+        if (slot !== undefined) {
+          const id = slotBindings[slot];
+          if (id !== undefined) {
+            matchedSlots.add(slot);
+            expect
+              .soft(slotText, `${relative(installed, file)}: ${slot} slot`)
+              .toBe(definitionsById.get(id));
+          }
+        }
         const definition = definitions.get(term);
         if (definition === undefined) continue;
         if (file === analyst) analystTerms.add(term);
+        const text = value
+          .replace(/ \(fixed\)$/, '')
+          .replace(/^ \(.*?\)(?= — |$)/, '');
         expect
-          .soft(
-            line.slice(label.length),
-            `${relative(installed, file)}: ${term}`,
-          )
+          .soft(text, `${relative(installed, file)}: ${term}`)
           .toBe(` — ${definition}`);
       }
+    }
+    for (const [slot, id] of Object.entries(slotBindings)) {
+      expect.soft(definitionsById.get(id), `record ${id}`).toBeDefined();
+      expect.soft(matchedSlots, 'installed profile slots').toContain(slot);
     }
     expect
       .soft([...analystTerms])
