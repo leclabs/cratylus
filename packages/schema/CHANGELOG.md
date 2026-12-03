@@ -1,5 +1,15 @@
 # @cratylus/schema
 
+## 0.18.0
+
+### Minor Changes
+
+- cecf92b: The team's dispatch depth is shipped and a short one escalated. The canon declares the dispatch depth its team needs, two: the business analyst dispatches a tech lead, who dispatches a software engineer, a test engineer or a code reviewer. A user installation raises a shorter omp `task.maxRecursionDepth` to 2 in the user's own settings and names the change, keeping one at 2 or more, or unlimited; a project installation leaves the setting and names raising it to 2 as the next step; a session starting under a shorter one names to the product owner that it falls short of the team's two. Uninstall leaves the setting as it stands.
+
+### Patch Changes
+
+- 4c65b41: Each field of a rule, a ruleset, an agent and an entry names who reads it, and the command's purpose restates the domain model's: every text an agent reads, from cratylus or from the team, is context one agent writes for another, by Cratylic context design.
+
 ## 0.17.0
 
 ### Minor Changes
