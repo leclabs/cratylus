@@ -3,6 +3,7 @@
 // industry's test engineer.
 
 import type { RoleProfile } from '../compose.js';
+import { DOMAIN_MODEL_PATH } from '../domain-model-path.js';
 import { examples } from '../factors/assignment/examples.js';
 import { missionCommand } from '../factors/autonomy/mission-command.js';
 import { decisionRationale } from '../factors/communication-style/decision-rationale.js';
@@ -53,7 +54,7 @@ export const testEngineerRole: RoleProfile = {
       { value: frontierOtherFamily, slot: 'tier' },
       { value: high, slot: 'effort' },
     ],
-    memory: [domainModel],
+    memory: [{ value: domainModel, note: DOMAIN_MODEL_PATH }],
     assignment: [examples],
     deliverable: [acceptanceTests],
     guardrails: [honesty],

@@ -21,9 +21,10 @@ it("behaviour-driven-development/issue-tracker: the business analyst remembers i
   const end = lines.findIndex((l, i) => i >= start && /^#{1,3} /.test(l));
   const memory = lines
     .slice(start, end === -1 ? undefined : end)
-    .filter((l) => l.startsWith('- '));
+    .filter((l) => l.startsWith('- '))
+    .map((l) => l.split(' — ', 1)[0]);
   expect(memory).toEqual([
-    '- **domain-model** — design/model/',
-    "- **issue-tracker** — the project's own, where it has one",
+    '- **domain-model** (design/model/)',
+    '- **issue-tracker**',
   ]);
 });
