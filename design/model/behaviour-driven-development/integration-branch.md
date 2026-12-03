@@ -4,7 +4,7 @@ The remote's default branch, unless the project's context names another; with ne
 
 ## Examples
 
-### integrates into the remote's default branch unless the project names another
+### integrates into the remote's default branch unless the project's context names another
 
 Given the integration-branch ruleset
 When its rule is read
