@@ -6,10 +6,13 @@
 import {
   chmodSync,
   existsSync,
+  lstatSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  readdirSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -261,6 +264,35 @@ describe('raiseDispatchDepth on a YAML file', () => {
       expect(readFileSync(file, 'utf8')).toBe(text);
     },
   );
+
+  it.skipIf(process.getuid?.() === 0)(
+    'leaves the original bytes, and no stray file, where the write fails',
+    () => {
+      const text = 'theme: dark\n';
+      const file = config(text);
+      const dir = join(file, '..');
+      chmodSync(dir, 0o555);
+      try {
+        const result = raise(file);
+        expect(result).toMatchObject({ state: 'refused', path: file });
+        expect(readFileSync(file, 'utf8')).toBe(text);
+        expect(readdirSync(dir)).toEqual(['config.yml']);
+      } finally {
+        chmodSync(dir, 0o755);
+      }
+    },
+  );
+
+  it('keeps a linked config linked, editing the file it resolves to', () => {
+    const real = config('theme: dark\n');
+    const link = join(real, '..', 'linked.yml');
+    symlinkSync(real, link);
+    expect(raise(link)).toMatchObject({ state: 'raised', from: undefined });
+    expect(lstatSync(link).isSymbolicLink()).toBe(true);
+    expect(readFileSync(real, 'utf8')).toBe(
+      'theme: dark\ntask:\n  maxRecursionDepth: 2\n',
+    );
+  });
 });
 
 describe('raiseDispatchDepth on a JSON document', () => {

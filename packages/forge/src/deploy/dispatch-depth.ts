@@ -23,15 +23,29 @@
 // depth and every other setting as the original text read: a file the text edit would change
 // the meaning of (a `...` terminator or a second document after the insertion, a `|+` block
 // scalar whose trailing newlines it would strip) is refused. A file that cannot be read, nor
-// its directory made, nor it written, is refused with the error's message.
+// its directory made, nor it written, is refused with the error's message. The file is
+// replaced whole, never truncated in place: the edited text is written beside the file a
+// link resolves to, with its mode, and renamed over it, so a failed write leaves the
+// original bytes and a linked settings file stays linked.
 //
 // Nothing of it is recorded as cratylus's: the setting is the product owner's from then on.
 //
 // It takes the path, the host's facts and the team's depth as DATA, so nothing here
 // imports an adapter.
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname } from 'node:path';
+import {
+  constants,
+  accessSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  realpathSync,
+  renameSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
+import { basename, dirname, join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { load } from 'js-yaml';
 import type { DispatchDepthHost } from '../core/harness-adapter.js';
@@ -135,10 +149,7 @@ function raise(
       reason: `the edit would change other settings or not be read as \`${host.setting}: ${depth}\`, so it cannot be made safely`,
     };
   }
-  if (opts.dry !== true) {
-    mkdirSync(dirname(path), { recursive: true });
-    writeFileSync(path, plan.next);
-  }
+  if (opts.dry !== true) replaceFile(path, plan.next);
   return {
     state: 'raised',
     path,
@@ -146,6 +157,30 @@ function raise(
     to: depth,
     wrote: opts.dry !== true,
   };
+}
+
+/** `path` holding `text`, replaced whole: written beside the file a link at `path`
+ *  resolves to, with that file's mode, then renamed over it, so a failure leaves the
+ *  original as it was; a file its owner may not write is refused as a write would be.
+ *  An absent file is created with its directory. */
+function replaceFile(path: string, text: string): void {
+  const exists = existsSync(path);
+  const target = exists ? realpathSync(path) : path;
+  if (exists) accessSync(target, constants.W_OK);
+  mkdirSync(dirname(target), { recursive: true });
+  const temp = join(
+    dirname(target),
+    `.${basename(target)}.${process.pid}.cratylus`,
+  );
+  try {
+    writeFileSync(temp, text, {
+      mode: exists ? statSync(target).mode & 0o777 : 0o666,
+    });
+    renameSync(temp, target);
+  } catch (error) {
+    rmSync(temp, { force: true });
+    throw error;
+  }
 }
 
 // ── The edit, read as the harness reads it ───────────────────────────────────
