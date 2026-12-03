@@ -1,5 +1,12 @@
 # @cratylus/canon
 
+## 0.28.0
+
+### Minor Changes
+
+- 9d50296: The business analyst's memory holds the project's own issue tracker, where it has one, beside the domain model: its user stories and their state outlast a session there, as their meaning does in the domain model. Every persona over the business analyst inherits it.
+- 04a525a: BREAKING: the `gitflow` ruleset and its `gitflow-adopted` rule are replaced by the `integration-branch` ruleset, whose one `integration-branch` rule adopts the integration branch by its name. No branching model is adopted by name. An installation that recorded `gitflow-adopted` drops it and names it as no longer offered, and is offered `integration-branch` as a new rule.
+
 ## 0.27.0
 
 ### Minor Changes
