@@ -39,13 +39,7 @@
 // `--dry-run` runs every step and writes none, so its report is exactly what a real run
 // would say.
 
-import {
-  existsSync,
-  readFileSync,
-  rmdirSync,
-  unlinkSync,
-  writeFileSync,
-} from 'node:fs';
+import { existsSync, readFileSync, rmdirSync, unlinkSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import type { InstallScope } from '@cratylus/runtime/runtime-config';
@@ -632,35 +626,41 @@ function removeRuntimeStanza(
   });
   if (removal === undefined) return;
   const { rest, removed, changed, left } = removal;
+  const found: Tally = { removed: [], left: [] };
   if (rest === null) {
-    tally.removed.push({
+    found.removed.push({
       what: `${file} (the runtime config: ${adapter.name} was its last harness)`,
       outside: { area: file, noun: 'runtime config' },
     });
   } else if (removed.length > 0) {
-    tally.removed.push({
+    found.removed.push({
       what: `${file}: ${removed.join(', ')}`,
       outside: { area: file, noun: 'runtime config' },
     });
   }
   if (changed.length > 0) {
-    tally.left.push({
+    found.left.push({
       what: `${file}: ${changed.join(', ')}`,
       why: 'the host changed what install wrote there since install',
     });
   }
   if (left.length > 0) {
-    tally.left.push({
+    found.left.push({
       what: `${file}: ${left.join(', ')}`,
       why: 'the host placed them, so the file stays with them',
     });
   }
-  if (dry) return;
-  if (rest === null) {
-    unlinkSync(file);
-  } else if (removed.length > 0) {
-    writeFileSync(file, serializeRuntimeConfig(rest));
-  }
+  settle(
+    tally,
+    found,
+    file,
+    dry || (rest !== null && removed.length === 0)
+      ? undefined
+      : () => {
+          if (rest === null) unlinkSync(file);
+          else replaceFile(file, serializeRuntimeConfig(rest));
+        },
+  );
 }
 
 const plural = (n: number, noun: string): string =>
