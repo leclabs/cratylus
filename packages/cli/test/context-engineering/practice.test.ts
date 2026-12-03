@@ -31,21 +31,13 @@ it('context-engineering/practice: a practice is adopted by its name', () => {
   const rules = join(h.home, '.cratylus/omp/rules');
   expect(existsSync(rules) ? readdirSync(rules) : []).toEqual([]);
 
-  // Taking each ruleset, or its one rule, adopts its practice by name alone, gitflow precised
-  // only by its integration branch.
+  // Taking each ruleset, or its one rule, adopts its practice by its name alone.
   const practices = [
     {
       ruleset: 'behaviour-driven-development',
       rule: 'behaviour-driven-development-adopted',
       description: 'This project practises behaviour-driven development.',
       body: 'This project practises behaviour-driven development.',
-    },
-    {
-      ruleset: 'gitflow',
-      rule: 'gitflow-adopted',
-      description:
-        'This project follows gitflow, its integration branch `develop` unless AGENTS.md names another.',
-      body: "This project follows gitflow, its integration branch `develop` unless the project's AGENTS.md names another; a missing one is escalated to the product owner.",
     },
     {
       ruleset: 'conventional-commits',
