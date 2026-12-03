@@ -27,6 +27,28 @@ const ruleBindings = [
   ),
 ] as const;
 
+const analysts = ['business-analyst', 'kino', 'mav', 'nico'] as const;
+const profileBindings = [
+  [analysts, 'procedure', 'context-engineering', 'cratylic-context-design'],
+  [analysts, 'stance', 'context-engineering', 'cratylism'],
+  [analysts, 'stance', 'behaviour-driven-development', 'green-field'],
+  [
+    [...analysts, 'tech-lead'],
+    'stance',
+    'behaviour-driven-development',
+    'tailoring',
+  ],
+  [['tech-lead'], 'assignment', 'behaviour-driven-development', 'user-story'],
+  [analysts, 'deliverable', 'behaviour-driven-development', 'backbrief'],
+  [analysts, 'memory', 'behaviour-driven-development', 'issue-tracker'],
+  [
+    [...analysts, 'code-reviewer', 'tech-lead', 'test-engineer'],
+    'memory',
+    'behaviour-driven-development',
+    'domain-model',
+  ],
+] as const;
+
 // RAPID slot names are decision classes; only these carry model concepts.
 const slotBindings: Record<string, string> = {
   'sign-off': 'behaviour-driven-development/sign-off',
@@ -122,12 +144,17 @@ it("context-engineering/single-source-of-truth: a concept's text in what cratylu
         .toBe(expected);
     }
 
-    const analyst = join(installed, 'agents/business-analyst.md');
-    const analystTerms = new Set<string>();
+    const installedValues = new Map<string, string>();
     const matchedSlots = new Set<string>();
     for (const file of files(join(installed, 'agents'))) {
       if (!file.endsWith('.md')) continue;
+      const agent = basename(file, '.md');
+      let factor = '';
       for (const line of markdownBody(file).split(/\r?\n/)) {
+        if (line.startsWith('#')) {
+          factor = /^### ([\w-]+)(?: \(.+\))?$/.exec(line)?.[1] ?? '';
+          continue;
+        }
         const entry =
           /^- (?:([\w-]+)(?: \((.*)\))?: )?\*\*([^*]+)\*\*(.*)$/.exec(line);
         if (!entry) continue;
@@ -143,24 +170,29 @@ it("context-engineering/single-source-of-truth: a concept's text in what cratylu
         }
         const definition = definitions.get(term);
         if (definition === undefined) continue;
-        if (file === analyst) analystTerms.add(term);
         const text = value
           .replace(/ \(fixed\)$/, '')
           .replace(/^ \(.*?\)(?= — |$)/, '');
-        expect
-          .soft(text, `${relative(installed, file)}: ${term}`)
-          .toBe(` — ${definition}`);
+        const binding = `${agent}/${factor}/${term}`;
+        installedValues.set(binding, text);
+        expect.soft(text, binding).toBe(` — ${definition}`);
       }
     }
     for (const [slot, id] of Object.entries(slotBindings)) {
       expect.soft(definitionsById.get(id), `record ${id}`).toBeDefined();
       expect.soft(matchedSlots, 'installed profile slots').toContain(slot);
     }
-    expect
-      .soft([...analystTerms])
-      .toEqual(
-        expect.arrayContaining(['green-field', 'backbrief', 'issue-tracker']),
-      );
+    for (const [agents, factor, context, term] of profileBindings) {
+      const id = `${context}/${term}`;
+      const expected = definitionsById.get(id);
+      expect.soft(expected, `record ${id}`).toBeDefined();
+      for (const agent of agents) {
+        const binding = `${agent}/${factor}/${term}`;
+        expect
+          .soft(installedValues.get(binding), binding)
+          .toBe(` — ${expected}`);
+      }
+    }
   } finally {
     h.dispose();
   }
