@@ -1,4 +1,7 @@
-import { CRATYLIC_CONTEXT_DESIGN } from '../../cratylic-context-design.js';
+import { profileValue } from '../../concepts.js';
 import type { Procedure } from '../../manifest.js';
 
-export const cratylicContextDesign: Procedure = `cratylic-context-design ≜ ${CRATYLIC_CONTEXT_DESIGN}`;
+export const cratylicContextDesign: Procedure = profileValue(
+  'cratylic-context-design',
+  'context-engineering/cratylic-context-design',
+);

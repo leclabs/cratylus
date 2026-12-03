@@ -11,6 +11,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ORIENTATION, PURPOSE } from '@cratylus/runtime';
+import { CLI_BIN } from '@cratylus/runtime/bin-name';
 import { CAPABILITIES } from '@cratylus/runtime/capability';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { commandLine, main } from '../src/cratylus.js';
@@ -168,6 +169,15 @@ describe('the command describes itself', () => {
       expect(lines[0]).toContain('cratylus --help');
     },
   );
+
+  it('states the purpose the domain model states, under the command’s name', () => {
+    const model = readFileSync(
+      join(packageRoot, '..', '..', 'design', 'model', 'purpose.md'),
+      'utf8',
+    );
+    const paragraph = model.replace(/^# Purpose\n+/, '').trim();
+    expect(PURPOSE).toBe(paragraph.replace(/^Cratylus/, CLI_BIN));
+  });
 
   it('describes the package as what the command is for', () => {
     expect(manifest.description).toBe(PURPOSE);

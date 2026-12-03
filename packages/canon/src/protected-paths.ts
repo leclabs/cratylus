@@ -9,13 +9,13 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { type ProtectedPath, termOf } from '@cratylus/schema';
+import { DOMAIN_MODEL_PATH } from './domain-model-path.js';
 import { writeDomainModel } from './factors/action-scope/write-domain-model.js';
 
 /** Each action-scope value's protected path, by the value's term. */
 export const PROTECTED_PATHS: Readonly<Record<string, ProtectedPath>> = {
   [termOf(writeDomainModel)]: {
-    path: 'design/model/',
-    refusal:
-      'design/model/ is the domain model, which only the business analyst writes. To change it, raise a meaning question to the business analyst.',
+    path: DOMAIN_MODEL_PATH,
+    refusal: `${DOMAIN_MODEL_PATH} is the domain model, which only the business analyst writes. To change it, raise a meaning question to the business analyst.`,
   },
 };

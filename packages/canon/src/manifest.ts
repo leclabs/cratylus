@@ -29,6 +29,7 @@ import type {
   SetFactorOf,
   Value as ValueOfFactor,
 } from '@cratylus/schema';
+import { definitionOf } from './concepts.js';
 
 /**
  * The one runtime home for this canon's factor metadata, in catalog order: the
@@ -134,8 +135,9 @@ export const MANIFEST = {
       { name: 'release', optional: true },
       {
         name: 'sign-off',
-        precisingDefinition:
-          "the product owner's go-ahead, by default on each user story and its examples before its build and on each release; waived or delegated at the product owner's word",
+        precisingDefinition: definitionOf(
+          'behaviour-driven-development/sign-off',
+        ),
         optional: true,
       },
     ],

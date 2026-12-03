@@ -1,14 +1,15 @@
 import type { Ruleset } from '@cratylus/schema';
+import { statementOf } from '../concepts.js';
 
-/** Green-field: existing work constrains only where a constraint is declared. */
+/** Green-field, adopted by its name. */
 export const greenField: Ruleset = {
   name: 'green-field',
-  description: 'Existing work constrains only where declared.',
+  description: 'Adopts green-field.',
   rules: [
     {
       name: 'green-field',
-      description: 'Existing work constrains only where declared.',
-      statement: 'Green-field: existing work constrains only where declared.',
+      description: 'Adopts green-field.',
+      statement: statementOf('behaviour-driven-development/green-field'),
       why: 'What exists is history; read as a constraint, it carries its accidents into new work.',
     },
   ],
