@@ -108,6 +108,7 @@ const omp = vi.hoisted(() => {
     /** The host's `task.agentAdvisor` and `task.agentPrewalk`. */
     agentAdvisor: {} as Record<string, string>,
     agentPrewalk: {} as Record<string, string>,
+    dispatchDepth: undefined as number | undefined,
     selections: [] as Record<string, unknown>[],
     runtime,
     writes,
@@ -204,7 +205,10 @@ vi.mock('@oh-my-pi/pi-coding-agent/config/settings', () => ({
   settings: { standIn: 'global settings' },
 }));
 vi.mock('@oh-my-pi/pi-coding-agent/config/registry', () => ({
-  lookup: (id: string) => omp.handle(id),
+  lookup: (id: string) =>
+    id === 'task.maxRecursionDepth'
+      ? { ...omp.handle(id), get: () => omp.dispatchDepth }
+      : omp.handle(id),
 }));
 vi.mock('@oh-my-pi/pi-coding-agent/config/model-settings', () => ({
   cfgModelRoles: omp.handle('modelRoles'),
@@ -2870,6 +2874,7 @@ describe('omp tool definitions', () => {
       omp.agents = [];
       omp.discovered.length = 0;
       omp.parsed.length = 0;
+      omp.dispatchDepth = undefined;
       omp.selections.length = 0;
       for (const key of Object.keys(omp.runtime)) delete omp.runtime[key];
       omp.writes.length = 0;
@@ -3021,6 +3026,56 @@ describe('omp tool definitions', () => {
       );
       expect(lines(footer ?? '')).toEqual(lines(KEPT_FOOTER));
       expect(added).toEqual([ORIENTATION, expect.stringMatching(FORMS)]);
+    });
+
+    it('delivery/dispatch-depth: a session escalates a short dispatch depth', async () => {
+      const factory = await emitted({
+        name: 'stand in',
+        purpose: 'p',
+        when: 'w',
+        verbs: [],
+      });
+      type Handler = (event: unknown, ctx: unknown) => unknown;
+      const handlers = new Map<string, Handler>();
+      await factory({
+        typebox: { Type: { Unsafe: (schema: unknown) => schema } },
+        registerTool: () => {},
+        registerFlag: () => {},
+        getFlag: () => undefined,
+        on: (event: string, handler: Handler) => handlers.set(event, handler),
+        setModel: async () => {},
+        setThinkingLevel: () => {},
+      });
+      const notify = vi.fn<(text: string, level: string) => void>();
+      const start = async (kind: 'main' | 'sub') =>
+        handlers.get('session_start')?.(
+          {},
+          {
+            cwd: tmp.at(-1),
+            agent: { kind, name: NAME },
+            model: { provider: 'fixture', id: 'base' },
+            modelRegistry: {},
+            hasUI: true,
+            ui: { setStatus: () => {}, notify },
+          },
+        );
+
+      for (const depth of [undefined, 2, -2]) {
+        omp.dispatchDepth = depth;
+        await start('main');
+        expect(notify).not.toHaveBeenCalled();
+      }
+      omp.dispatchDepth = 1;
+      await start('sub');
+      expect(notify).not.toHaveBeenCalled();
+
+      await start('main');
+      expect(notify).toHaveBeenCalledTimes(1);
+      expect(notify).toHaveBeenCalledWith(
+        expect.stringContaining('task.maxRecursionDepth'),
+        'warning',
+      );
+      expect(notify.mock.calls[0]?.[0]).toMatch(/\b1\b.*\bshort\b.*\b2\b/);
     });
 
     describe('dumped to a file', () => {
