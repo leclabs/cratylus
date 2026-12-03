@@ -35,6 +35,6 @@ export interface Ruleset {
   readonly name: string;
   /** The one line an install shows when offering the ruleset. Read by the product owner choosing at install. */
   readonly description: string;
-  /** The ruleset's rules, in order; each is read as its own fields say. */
+  /** The ruleset's rules, in order. Read by install, which offers the collection to the product owner; each rule is then read as its own fields say. */
   readonly rules: readonly Rule[];
 }

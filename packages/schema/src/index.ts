@@ -319,13 +319,21 @@ export interface FactorMeta {
  * qualifier the design states (e.g. `in realization`).
  */
 export interface Entry<D extends string = string> {
-  /** The catalog value, body `'<term> ≜ <precising definition>'`. Read by the agent itself, in its profile every session. */
+  /**
+   * The catalog value, body `'<term> ≜ <precising definition>'`. Read by the agent
+   * itself, in its profile every session, where its factor is projected as text;
+   * a `binding` factor's values compile to harness settings and no agent reads them.
+   */
   readonly value: Value<D>;
-  /** How firmly the value holds. Read by the agent itself, in its profile every session. */
+  /**
+   * How firmly the value holds. Of the levels the agent reads only `fixed`, as
+   * ` (fixed)` after the value in its profile; `advisory`, `firm` and `null` are
+   * not rendered.
+   */
   readonly level: EnforcementLevel | null;
-  /** The slot it fills, for arity `slots`. Read by the agent itself, in its profile every session. */
+  /** The slot it fills, for arity `slots`. Read by the agent itself, in its profile, before the value. */
   readonly slot?: string;
-  /** A qualifier the design states, e.g. `in realization`. Read by the agent itself, in its profile every session. */
+  /** A qualifier the design states, e.g. `in realization`. Read by the agent itself, in its profile, beside the value. */
   readonly note?: string;
 }
 
@@ -505,7 +513,8 @@ export interface Agent {
   readonly key: null;
   /**
    * OPTIONAL — the term of the role this agent HOLDS. Absent ⇒ the agent holds
-   * none. Read by the harness, which checks it against the agent's name.
+   * none. Read by forge when projecting, to classify the agent as a persona: one
+   * with a model routing whose held role differs from its name. No agent reads it.
    *
    * NOT A FACTOR READ, and that is the reason it is a field. The canon may state
    * a role as one of its factors, but the projector is contractually blind to
