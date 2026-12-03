@@ -1,6 +1,6 @@
 # issue tracker
 
-The project's own, where it has one: the business analyst's memory of the user stories, beside the domain model's of their meaning
+The project's own, where it has one: the business analyst's memory of the work, user stories included, beside the domain model's of its meaning; a ticket in it reaches any agent as the product owner's prose does
 
 ## Examples
 

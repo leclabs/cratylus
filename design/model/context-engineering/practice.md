@@ -1,6 +1,6 @@
 # practice
 
-Adopted by name in a project's conventions, each role's participation included
+Adopted by name, with what engages it and each role's part in it
 
 ## Examples
 
