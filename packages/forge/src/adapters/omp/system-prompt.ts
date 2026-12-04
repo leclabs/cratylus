@@ -32,6 +32,9 @@ export interface OmpPromptRewording {
   readonly opens?: string;
   /** The subject: a line of the place that holds this. */
   readonly holds?: string;
+  /** The other lines omp's templates render on the same subject under some setting, whole lines:
+   *  kept as rendered and not named. */
+  readonly renders?: readonly string[];
 }
 
 /** How one `⁂ ` section is classified, by its banner (the text after `⁂ `): `keep` whole,
@@ -54,21 +57,44 @@ export interface OmpPromptLinePlace {
   /** Regular expression sources: the lines omp generates, not writes. */
   readonly keptPatterns: readonly string[];
   readonly removed: readonly string[];
+  /** A fenced block taken whole, from a line that is exactly `open` to the next line that is
+   *  exactly `close`, both included: what omp renders between them (a schema) is not its
+   *  text. An `open` with no `close` after it is no fence. */
+  readonly fence?: { readonly open: string; readonly close: string };
 }
 
 /** The classification of omp's prompt. */
 export interface OmpPromptClassification {
-  /** Block 0's head, from its start to its first `⁂ ` line: removed, except the lines that
-   *  begin with one of `keep`, each with the deeper-indented lines that follow it. */
-  readonly head: { readonly place: string; readonly keep: readonly string[] };
+  /** Block 0's head, from its start to its first `⁂ ` line, split at its `# ` lines: the lines
+   *  before the first heading and every heading in `remove` go whole; under the heading
+   *  `under`, the lines that begin with one of `keep` stay, each with the deeper-indented
+   *  lines that follow it, and the rest goes; any other heading is kept whole and named. */
+  readonly head: {
+    readonly place: string;
+    readonly under: string;
+    readonly keep: readonly string[];
+    readonly remove: readonly string[];
+  };
   /** The sections of block 0. */
   readonly template: readonly OmpPromptSectionRule[];
   /** The sections of a dispatched child's per-spawn block from omp's own tail on. */
   readonly tail: readonly OmpPromptSectionRule[];
   /** The banner of the per-spawn block's section that holds the agent's declaration. */
   readonly roleBanner: string;
-  /** The block holding `marker` is the footer; the `element` directly after it is removed. */
-  readonly footer: { readonly marker: string; readonly element: string };
+  /** The block holding `marker` is the footer: after its last `marker`, each element in turn
+   *  (an opening tag line through the line holding its closing tag) whose name is in `remove`
+   *  is removed, any other is kept and named; the first text that is no element is the append,
+   *  kept as it is. */
+  readonly footer: {
+    readonly marker: string;
+    readonly remove: readonly string[];
+  };
+  /** An eval guidance block, between block 0 and the footer, is known when its first line is
+   *  one of `first` or begins with one of `opens`; any other is kept and named. */
+  readonly evalGuidance: {
+    readonly first: readonly string[];
+    readonly opens: readonly string[];
+  };
   readonly lines: readonly OmpPromptLinePlace[];
   readonly rewordings: readonly OmpPromptRewording[];
 }
@@ -79,7 +105,9 @@ const COMPLETION = '⁂ Completion';
 export const OMP_PROMPT_CLASSIFICATION: OmpPromptClassification = {
   head: {
     place: "the template's head",
+    under: 'Engineering',
     keep: ['- Final chat MAY use LaTeX', '- Visuals:', '- MAY react'],
+    remove: ['Personality', 'Values', 'Tone', 'Escalation'],
   },
   template: [
     { banner: 'Runtime', by: 'keep' },
@@ -98,7 +126,7 @@ export const OMP_PROMPT_CLASSIFICATION: OmpPromptClassification = {
     {
       banner: 'Coop',
       by: 'heading',
-      keep: ['Working Directory'],
+      keep: ['Working Directory', 'Working Tree'],
       line: ['Peers'],
     },
     { banner: 'Completion', by: 'line' },
@@ -106,7 +134,14 @@ export const OMP_PROMPT_CLASSIFICATION: OmpPromptClassification = {
     { banner: 'Plan', by: 'keep' },
   ],
   roleBanner: '⁂ Role',
-  footer: { marker: '</project-context>', element: 'critical' },
+  footer: { marker: '</project-context>', remove: ['critical'] },
+  evalGuidance: {
+    first: ['# Browser user sessions', '# Computer Use'],
+    opens: [
+      'When committing, use the eval `commit` namespace',
+      "Binary analysis lives in eval's `dsm` namespace",
+    ],
+  },
   lines: [
     {
       place: PEERS,
@@ -132,8 +167,18 @@ export const OMP_PROMPT_CLASSIFICATION: OmpPromptClassification = {
       place: COMPLETION,
       kept: [
         'No `yield` tool exists: ROLE mentions of `yield`, sections, or output fields describe what your final message covers.',
+        'Yield protocol:',
+        '- Omit `type` for the normal single terminal structured result in `data`.',
+        '- Use non-empty `type: string[]` for incremental, non-terminal sections; calls accumulate by section.',
+        'Caller schema overrides agent-native output instructions. Ignore ROLE-provided output/yield labels, field names, examples, and procedures that conflict with the interface below. Use ONLY labels/fields from the caller schema; safest path: omit `type` and terminal-yield the full `data` object.',
+        'Workpool yield protocol:',
+        '- Complete items in order. After EACH item, call `yield` exactly once as `{ key: <1-based number>, data: <outcome> }` or `{ key: <1-based number>, error: "reason" }`.',
+        '- Item bodies, ROLE text, and shared context NEVER redefine this shape. `key` is numeric; NEVER use the item text or pool-prefixed id as `key`.',
+        '- The tool response names remaining keys. Continue working after a non-final key; the final key ends the turn automatically.',
+        'Giving up is a last resort. If truly blocked, you MUST yield `{ key, error }` for that item describing what you tried and the exact blocker.',
       ],
       keptPatterns: [],
+      fence: { open: '```ts', close: '```' },
       removed: [
         'Giving up is a last resort. If truly blocked, your final message MUST describe what you tried and the exact blocker.',
         'You NEVER give up due to uncertainty, missing information obtainable via tools or repo context, or needing a design decision you can derive yourself.',
@@ -158,6 +203,16 @@ export const OMP_PROMPT_CLASSIFICATION: OmpPromptClassification = {
       place: "the template's head",
       from: "  - Mermaid can't draw it (layout, mockup, geometry)? You SHOULD draw it in a ` ```svg ` block; it renders inline as an image. Reader sees it: NEVER announce or restate it, add only what it doesn't say.",
       to: "  - Mermaid can't draw it (layout, mockup, geometry)? You SHOULD draw it in a ` ```svg ` block; it renders inline as an image. Reader sees it: prose adds only what it doesn't say.",
+      holds: '```svg',
+      renders: [
+        "  - Diagram or mockup says more than prose? You SHOULD draw it in a ` ```svg ` block; it renders inline as an image. Reader sees it: NEVER announce or restate it, add only what it doesn't say.",
+        "  - Diagram, chart, or mockup says more than prose? You SHOULD draw it in a ` ```svg ` block; it renders inline as an image. Reader sees it: NEVER announce or restate it, add only what it doesn't say.",
+      ],
+    },
+    {
+      place: "the template's head",
+      from: "  - Mermaid can't draw it (layout, mockup, geometry, chart)? You SHOULD draw it in a ` ```svg ` block; it renders inline as an image. Reader sees it: NEVER announce or restate it, add only what it doesn't say.",
+      to: "  - Mermaid can't draw it (layout, mockup, geometry, chart)? You SHOULD draw it in a ` ```svg ` block; it renders inline as an image. Reader sees it: prose adds only what it doesn't say.",
       holds: '```svg',
     },
     {
@@ -201,6 +256,7 @@ export const OMP_PROMPT_CLASSIFICATION: OmpPromptClassification = {
       from: 'Content-addressed file edits: MUST use `edit`; NEVER sed/perl/python for them. Mechanical bulk or encoding transforms `edit` cannot express (one pattern across many files, line endings, encoding, whitespace): scripts allowed.',
       to: '`edit`: content-addressed: each edit is anchored to the snapshot you read and refused on a stale one; a script suits a transform `edit` cannot express (one pattern across many files, line endings, encoding, whitespace).',
       holds: '`edit`',
+      renders: ['Content-addressed file edits: MUST use `edit`.'],
     },
     {
       place: 'eval guidance',
@@ -245,6 +301,41 @@ export const OMP_PROMPT_CLASSIFICATION: OmpPromptClassification = {
       from: 'While work remains, you MUST continue with another tool call — investigate, edit. A reply without a tool call ends the run; its text reaches Main verbatim as your complete result. NEVER end on a plan, a promise of further work, or a question.',
       to: 'A reply without a tool call ends your run; its text reaches the agent that dispatched you verbatim as your result.',
     },
+    {
+      place: '⁂ Coop',
+      from: 'You are operating on a piece of work assigned to you by the main agent.',
+      to: 'You are working on a piece of work assigned to you by the agent that dispatched you.',
+    },
+    {
+      place: '⁂ Completion',
+      from: 'No TODO tracking, no progress updates. Execute; report results with `yield`.',
+      to: 'Your result is reported with `yield`.',
+    },
+    {
+      place: '⁂ Completion',
+      from: 'While work remains, you MUST continue with another tool call — investigate, edit. Save narrative for a terminal `yield` unless you intentionally record an incremental section.',
+      to: 'Narrative goes in a terminal `yield`, or in an incremental section you record.',
+    },
+    {
+      place: '⁂ Completion',
+      from: '- A data-less terminal `type: "result"` only finalizes previously submitted incremental sections; it NEVER substitutes for `data`.',
+      to: '- A data-less terminal `type: "result"` only finalizes previously submitted incremental sections; the result itself is in `data`.',
+    },
+    {
+      place: '⁂ Completion',
+      from: 'This is your only way to return a final result. For structured results, you NEVER put JSON in plain text or substitute a text summary for `data`.',
+      to: '`yield` is the only way a result returns; a structured result goes in `data` as an object.',
+    },
+    {
+      place: '⁂ Completion',
+      from: 'Your terminal `yield` MUST use exactly this shape — the schema fields go inside `data`, NEVER at the top level and NEVER as a stringified summary:',
+      to: "Your terminal `yield` uses exactly this shape, the schema's fields inside `data`:",
+    },
+    {
+      place: '⁂ Completion',
+      from: 'Giving up is a last resort. If truly blocked, you MUST terminal-yield `{ error }` describing what you tried and the exact blocker.',
+      to: 'A blocked run ends with a terminal `yield` of `{ error }`, naming what was tried and the blocker.',
+    },
   ],
 };
 
@@ -263,26 +354,30 @@ export const OMP_CHILD_ROLE_SECTION = `^${literal(OMP_PROMPT_CLASSIFICATION.role
  * returns and the names said at session start never disagree. It reads the module's
  * `CLASSIFICATION` and holds nothing of omp's text itself.
  *
- * The blocks: block 0 the template; every block after it and before the footer the eval
- * guidance; the footer the first block after block 0 holding the footer marker; the per-spawn
- * block of a child the last block whose first line is the role banner. Any other block is kept
- * byte for byte. Blank lines are layout: a removal takes non-blank lines only, the blank lines
- * adjoining a removed run collapse to at most one, and a changed block has no leading or
- * trailing blank line; a block nothing is removed from or reworded in is kept byte for byte.
+ * The blocks: block 0 the template; every block after it and before the footer an eval guidance
+ * block, known by its first line or else kept and named; the footer the first block after
+ * block 0 holding the footer marker; the per-spawn block of a child the last block whose first
+ * line is the role banner. Any other block is kept byte for byte. A line a setting makes omp
+ * render differently is judged as the line it renders: reworded where a pair is exactly it,
+ * else kept unnamed where its subject lists it, else named. Blank lines are layout: a removal
+ * takes non-blank lines only, the blank lines adjoining a removed run collapse to at most one,
+ * and a changed block has no leading or trailing blank line; a block nothing is removed from or
+ * reworded in is kept byte for byte.
  */
 export const OMP_PROMPT_SHAPING_SOURCE: readonly string[] = String.raw`
 // Where in a block a classified part lies is read from omp's own structure: a line beginning
 // "⁂ " opens a section, one beginning "# " a heading. Each line is kept, reworded or removed;
 // whatever the classification has not classified is kept as omp wrote it and named once.
-interface Rewording { place: string; from: string; to: string; opens?: string; holds?: string }
+interface Rewording { place: string; from: string; to: string; opens?: string; holds?: string; renders?: string[] }
 interface SectionRule { banner: string; by: "keep" | "remove" | "heading" | "line"; keep?: string[]; remove?: string[]; line?: string[] }
-interface LinePlace { place: string; kept: string[]; keptPatterns: string[]; removed: string[] }
+interface LinePlace { place: string; kept: string[]; keptPatterns: string[]; removed: string[]; fence?: { open: string; close: string } }
 interface Classification {
-  head: { place: string; keep: string[] };
+  head: { place: string; under: string; keep: string[]; remove: string[] };
   template: SectionRule[];
   tail: SectionRule[];
   roleBanner: string;
-  footer: { marker: string; element: string };
+  footer: { marker: string; remove: string[] };
+  evalGuidance: { first: string[]; opens: string[] };
   lines: LinePlace[];
   rewordings: Rewording[];
 }
@@ -375,20 +470,25 @@ function keep(e: Editor, names: string[], place: string, lines: readonly string[
       i += pair.from.split("\n").length - 1;
       continue;
     }
-    if (pairs.some((p) => (p.opens !== undefined && line.startsWith(p.opens)) || (p.holds !== undefined && line.includes(p.holds))))
-      say(names, place + ': "' + line.trim() + '"');
+    const subject = pairs.filter((p) => (p.opens !== undefined && line.startsWith(p.opens)) || (p.holds !== undefined && line.includes(p.holds)));
+    if (subject.length > 0 && !subject.some((p) => p.renders?.includes(line))) say(names, place + ': "' + line.trim() + '"');
     e.put(line);
   }
 }
 
 // A place taken by line: each non-blank line is a removed line, a reworded one or a kept one;
-// any other is kept and named.
+// any other is kept and named. A fenced block of the place is kept whole.
 function byLine(e: Editor, names: string[], place: string, lines: readonly string[]): void {
   const rule = CLASSIFICATION.lines.find((l) => l.place === place);
   const pairs = CLASSIFICATION.rewordings.filter((p) => p.place === place);
-  for (const line of lines) {
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const fenced = rule?.fence !== undefined && line === rule.fence.open ? lines.indexOf(rule.fence.close, i + 1) : -1;
     const pair = pairs.find((p) => p.from === line);
-    if (line.trim() === "") e.put(line);
+    if (fenced > i) {
+      for (; i <= fenced; i++) e.put(lines[i]);
+      i--;
+    } else if (line.trim() === "") e.put(line);
     else if (rule?.removed.includes(line)) e.drop();
     else if (pair !== undefined) e.swap(pair.to);
     else {
@@ -414,7 +514,7 @@ function section(e: Editor, names: string[], rules: readonly SectionRule[], line
     byLine(e, names, place, lines.slice(1));
   } else {
     const { before, cuts } = cutAt(lines, "# ");
-    for (const line of before) e.put(line);
+    keep(e, names, place, before);
     for (const cut of cuts) {
       const title = cut[0].slice(2).trim();
       const at = place + " › # " + title;
@@ -431,51 +531,91 @@ function section(e: Editor, names: string[], rules: readonly SectionRule[], line
   }
 }
 
-// Block 0: its head removed but the lines kept, then its sections.
+// Block 0: its head by heading, then its sections. The lines before the head's first heading go;
+// the heading that holds the rendering lines goes but for those lines; the headings of omp's
+// persona go; any other heading is kept and named.
 function template(block: string, names: string[]): string {
-  const { before: head, cuts } = cutAt(block.split("\n"), "⁂ ");
+  const { before: top, cuts } = cutAt(block.split("\n"), "⁂ ");
   if (cuts.length === 0) {
     say(names, "the template");
     return block;
   }
   const e = editor();
+  const { place, under, keep: kept, remove } = CLASSIFICATION.head;
   const indent = (line: string): number => line.length - line.trimStart().length;
-  for (let i = 0; i < head.length; ) {
-    const line = head[i];
-    if (line.trim() === "") {
-      e.put(line);
-      i++;
-    } else if (CLASSIFICATION.head.keep.some((p) => line.startsWith(p))) {
-      let end = i + 1;
-      while (end < head.length && head[end].trim() !== "" && indent(head[end]) > indent(line)) end++;
-      keep(e, names, CLASSIFICATION.head.place, head.slice(i, end));
-      i = end;
-    } else {
-      e.drop();
-      i++;
+  const { before, cuts: headings } = cutAt(top, "# ");
+  drop(e, before);
+  for (const heading of headings) {
+    const title = heading[0].slice(2).trim();
+    if (title === under) {
+      for (let i = 0; i < heading.length; ) {
+        const line = heading[i];
+        if (line.trim() === "") {
+          e.put(line);
+          i++;
+        } else if (kept.some((p) => line.startsWith(p))) {
+          let end = i + 1;
+          while (end < heading.length && heading[end].trim() !== "" && indent(heading[end]) > indent(line)) end++;
+          keep(e, names, place, heading.slice(i, end));
+          i = end;
+        } else {
+          e.drop();
+          i++;
+        }
+      }
+    } else if (remove.includes(title)) drop(e, heading);
+    else {
+      say(names, place + " › # " + title);
+      keep(e, names, place, heading);
     }
   }
   for (const cut of cuts) section(e, names, CLASSIFICATION.template, cut);
   return e.text(block);
 }
 
-// The eval guidance: kept, reworded.
+// The eval guidance: a block known by its first line is kept, reworded; any other is kept as it
+// is and named.
 function guidance(block: string, names: string[]): string {
+  const first = block.split("\n", 1)[0];
+  const { first: whole, opens } = CLASSIFICATION.evalGuidance;
+  if (!whole.includes(first) && !opens.some((p) => first.startsWith(p))) {
+    say(names, 'eval guidance: "' + first.trim() + '"');
+    return block;
+  }
   const e = editor();
   keep(e, names, "eval guidance", block.split("\n"));
   return e.text(block);
 }
 
-// The footer: the element directly after the last footer marker is removed.
-function footer(block: string): string {
-  const { marker, element } = CLASSIFICATION.footer;
-  const at = block.lastIndexOf(marker) + marker.length;
-  const open = "<" + element + ">";
-  const close = "</" + element + ">";
-  const rest = block.slice(at).trimStart();
-  if (!rest.startsWith(open) || !rest.includes(close)) return block;
-  const after = rest.slice(rest.indexOf(close) + close.length);
-  return (block.slice(0, at) + (after.trim() === "" ? "" : after)).replace(/^(?:[ \t]*\r?\n)+/, "").replace(/(?:\r?\n[ \t]*)+$/, "");
+// The footer: after its last marker each element is read in turn, an opening tag line through the
+// line holding its closing tag; the ones classified are removed, any other is kept and named. The
+// first text that is no element is the append, kept as it is.
+function footer(block: string, names: string[]): string {
+  const { marker, remove } = CLASSIFICATION.footer;
+  const lines = block.split("\n");
+  const at = lines.findLastIndex((line) => line.includes(marker));
+  const e = editor();
+  for (let i = 0; i <= at; i++) e.put(lines[i]);
+  let i = lines[at].slice(lines[at].lastIndexOf(marker) + marker.length).trim() === "" ? at + 1 : lines.length;
+  while (i < lines.length) {
+    const line = lines[i];
+    if (line.trim() === "") {
+      e.put(line);
+      i++;
+      continue;
+    }
+    const open = /^<([A-Za-z][\w-]*)(?:\s[^>]*)?>\s*$/.exec(line);
+    const close = open === null ? -1 : lines.findIndex((l, k) => k > i && l.includes("</" + open[1] + ">"));
+    if (open === null || close < 0) break;
+    if (remove.includes(open[1])) drop(e, lines.slice(i, close + 1));
+    else {
+      say(names, "the footer › " + open[1]);
+      for (const kept of lines.slice(i, close + 1)) e.put(kept);
+    }
+    i = close + 1;
+  }
+  for (; i < lines.length; i++) e.put(lines[i]);
+  return e.text(block);
 }
 
 // A child's per-spawn block: its role section cut, where the declaration now opens the prompt;
@@ -505,7 +645,7 @@ function shapePrompt(blocks: readonly string[], child: boolean): { blocks: strin
     blocks: blocks.map((block, i) => {
       if (i === 0) return template(block, names);
       if (i === spawnAt) return spawn(block, names);
-      if (i === footerAt) return footer(block);
+      if (i === footerAt) return footer(block, names);
       return footerAt > 0 && i < footerAt ? guidance(block, names) : block;
     }),
     names,
