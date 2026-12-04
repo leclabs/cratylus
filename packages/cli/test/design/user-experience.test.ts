@@ -1,0 +1,17 @@
+import { afterEach, expect, it } from 'vitest';
+import { type Host, host, success } from '../capability-port/fixture.js';
+import { memoryOf } from '../memory.js';
+
+let h: Host | undefined;
+afterEach(() => {
+  h?.dispose();
+  h = undefined;
+});
+
+it('design/user-experience: the business analyst holds the user experience', () => {
+  h = host();
+  success(h.install);
+  expect(memoryOf(h, 'business-analyst')).toEqual(
+    expect.arrayContaining(['domain-model (design/model/)', 'user-experience']),
+  );
+});
