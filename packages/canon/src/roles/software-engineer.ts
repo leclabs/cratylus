@@ -14,6 +14,7 @@ import { honesty } from '../factors/guardrails/honesty.js';
 import { frontier } from '../factors/model/frontier.js';
 import { medium } from '../factors/model/medium.js';
 import { satisfice } from '../factors/objective/satisfice.js';
+import { testImpactAnalysis } from '../factors/procedure/test-impact-analysis.js';
 import { softwareEngineer } from '../factors/role/software-engineer.js';
 
 export const softwareEngineerRole: RoleProfile = {
@@ -24,7 +25,7 @@ export const softwareEngineerRole: RoleProfile = {
     role: [softwareEngineer],
     objective: [{ value: satisfice, slot: 'stopping-rule' }],
     expertise: [],
-    procedure: [],
+    procedure: [testImpactAnalysis],
     stance: [],
     communicationStyle: [
       { value: technical, slot: 'register' },

@@ -736,6 +736,231 @@ function withStandIn(): string {
   );
 }
 
+// ── omp 19.4.3's system prompt, and what a cratylus agent keeps of it ──
+//
+// `fixtures/omp-19.4.3/` holds omp 19.4.3's prompt as `before_agent_start` hands it
+// over, its blocks joined by the block mark: `main.txt` an interactive main session's
+// (the template, the eval guidance of browser, commit and dsm, the footer), `sub.txt` a
+// dispatched child's (the same, then its per-spawn block). What a cratylus agent keeps
+// of it is cut here from those fixtures by the product owner's signed-off
+// classification, section by section and pair by pair; blank lines are layout, those a
+// removal leaves adjoining collapsing to one.
+
+const BLOCK_MARK = '\n\n<!-- ===== block ===== -->\n\n';
+
+/** A fixture's blocks; its file's final newline is no part of its last block. */
+function ompPrompt(name: 'main' | 'sub'): string[] {
+  return readFileSync(
+    new URL(`fixtures/omp-19.4.3/${name}.txt`, import.meta.url),
+    'utf8',
+  )
+    .replace(/\n$/, '')
+    .split(BLOCK_MARK);
+}
+
+/** `text` with its one occurrence of `from` replaced by `to`, verbatim. */
+function swap(text: string, from: string, to: string): string {
+  const parts = text.split(from);
+  if (parts.length !== 2)
+    throw new Error(
+      `${parts.length - 1} occurrences of ${JSON.stringify(from)}`,
+    );
+  return parts.join(to);
+}
+
+/** The lines of `text` from the one opening with `first` up to the next one opening with
+ *  `next` (to its end without `next`), its trailing blank lines dropped. */
+function span(text: string, first: string, next?: string): string {
+  const opens = text.startsWith(first);
+  const start = opens ? 0 : text.indexOf(`\n${first}`) + 1;
+  if (!opens && start === 0)
+    throw new Error(`no line opens with ${JSON.stringify(first)}`);
+  const end =
+    next === undefined ? text.length : text.indexOf(`\n${next}`, start);
+  if (end < 0) throw new Error(`no line opens with ${JSON.stringify(next)}`);
+  return text.slice(start, end).replace(/\n+$/, '');
+}
+
+type Pairs = readonly (readonly [string, string])[];
+
+/** omp 19.4.3's line on its find tool, and cratylus's affirmative wording of it. */
+const FIND = [
+  '- Unknown behavior/location: descriptive `find` FIRST; NEVER guess `grep`/`glob` targets.',
+  '- `find`: locates code by described behaviour; `grep` and `glob`: by known text and paths.',
+] as const;
+
+/** The classification's rewording pairs, by place: omp 19.4.3's exact line (`\n` joining
+ *  a two-line unit), then cratylus's wording. The template's head, `⁂ Runtime` and
+ *  `⁂ Tool Policy`: */
+const TEMPLATE_PAIRS: Pairs = [
+  [
+    '- Visuals: first fit wins; one form per idea, NEVER the same content twice.',
+    '- Visuals: first fit wins; one form per idea.',
+  ],
+  [
+    '  - Numbers to compare? Markdown table; the UI charts it underneath. NEVER also chart that data in mermaid or svg.',
+    '  - Numbers to compare? Markdown table; the UI charts it underneath, so the table is the chart.',
+  ],
+  [
+    "  - Mermaid can't draw it (layout, mockup, geometry)? You SHOULD draw it in a ` ```svg ` block; it renders inline as an image. Reader sees it: NEVER announce or restate it, add only what it doesn't say.",
+    "  - Mermaid can't draw it (layout, mockup, geometry)? You SHOULD draw it in a ` ```svg ` block; it renders inline as an image. Reader sees it: prose adds only what it doesn't say.",
+  ],
+  [
+    "    - Colors ONLY via currentColor and var(--fg), --muted, --border, --surface, --accent, --success, --warning, --error; series --c1…--c6: the reader's theme. NEVER paint a background.",
+    "    - Colors ONLY via currentColor and var(--fg), --muted, --border, --surface, --accent, --success, --warning, --error; series --c1…--c6: the reader's theme, its background included.",
+  ],
+  [
+    '    - Static, self-contained: NEVER scripts, animation, foreignObject, external href.',
+    '    - Static, self-contained: the image draws from its own elements alone.',
+  ],
+  [
+    '- omp://: harness docs, AVOID unless asked.',
+    '- omp://: harness docs, read when the user asks about omp.',
+  ],
+  [
+    '- Secrets: pass `$$SEC<N>$$` (or older keyed placeholders) verbatim to tools; substituted at tool execution — NEVER guess, inspect, or decode them.',
+    '- Secrets: pass `$$SEC<N>$$` (or older keyed placeholders) verbatim to tools; substituted at tool execution, they stay opaque.',
+  ],
+  [
+    '- Language server available: MUST use `lsp` for definitions, type definitions, implementations, references, hover; code actions for refactors/imports/fixes. NEVER text-search/edit for code intelligence.',
+    '- Language server (`lsp`): code intelligence: definitions, type definitions, implementations, references, hover, diagnostics; code actions for refactors, imports and fixes.',
+  ],
+  FIND,
+  [
+    'Content-addressed file edits: MUST use `edit`; NEVER sed/perl/python for them. Mechanical bulk or encoding transforms `edit` cannot express (one pattern across many files, line endings, encoding, whitespace): scripts allowed.',
+    '`edit`: content-addressed: each edit is anchored to the snapshot you read and refused on a stale one; a script suits a transform `edit` cannot express (one pattern across many files, line endings, encoding, whitespace).',
+  ],
+];
+/** The browser's eval guidance: */
+const BROWSER_PAIRS: Pairs = [
+  [
+    "- `target` borrows the user's own tab or Tern block: NEVER navigate it (`url`, `goto`) without authorization.",
+    "- `target` borrows the user's own tab or Tern block: it is navigated (`url`, `goto`) on the user's authorization.",
+  ],
+  [
+    '  Do the request in that tab, not a new one: `browser.open({ name, app: "relay", target })` with the tag\'s `target` (its `url` when `target` is empty), navigating it as the request needs.',
+    '  Do the request in that tab: `browser.open({ name, app: "relay", target })` with the tag\'s `target` (its `url` when `target` is empty), navigating it as the request needs.',
+  ],
+  [
+    '- Report a step as done only when the page did it. NEVER alter the page with scripts to make a step look done\n  (inserting controls, writing app state, revealing hidden elements); when a step cannot be done through the page, say so.',
+    '- A step is reported done when the page shows it done; when a step cannot be done through the page, say so.',
+  ],
+];
+/** The per-spawn block's `⁂ Coop › # Peers` and `⁂ Completion`: */
+const SPAWN_PAIRS: Pairs = [
+  [
+    'Your assignment sets your files and scope; stay inside it. Address peers by exact roster id; NEVER invent names.',
+    'Peers are addressed by their roster id.',
+  ],
+  [
+    '- Follow-up: answer the question first, without quoting it. `write agent://<id>` never blocks.',
+    '- `write agent://<id>` sends without blocking.',
+  ],
+  [
+    '- Your final result reaches Main automatically. Message Main only for questions, blockers, or decisions — never progress or completion reports.',
+    '- Your reply reaches the agent that dispatched you as your result.',
+  ],
+  [
+    'No TODO tracking, no progress updates. Execute; your final message is your result.',
+    'Your final message is your result.',
+  ],
+  [
+    'While work remains, you MUST continue with another tool call — investigate, edit. A reply without a tool call ends the run; its text reaches Main verbatim as your complete result. NEVER end on a plan, a promise of further work, or a question.',
+    'A reply without a tool call ends your run; its text reaches the agent that dispatched you verbatim as your result.',
+  ],
+];
+
+/** `text`, each pair's omp line replaced by cratylus's wording. */
+const reword = (text: string, pairs: Pairs) =>
+  pairs.reduce((kept, [line, wording]) => swap(kept, line, wording), text);
+
+/** The `⁂ Coop › # Peers` lines a cratylus agent drops, consecutive in omp 19.4.3. */
+const PEERS_REMOVED = [
+  '- Messages: only a question that blocks you or a blocker/decision report, sent directly to the one agent that can answer. Short; never long-form content.',
+  '- NEVER send FYI, progress, or "editing <file>" announcements.',
+  '- Change needed outside your assignment? Ask its owner or Main first.',
+  "- Asked a question? Keep working on whatever it does not block; NEVER `wait` on a peer's or Main's progress.",
+];
+/** The `⁂ Completion` lines a cratylus agent drops, and their layout in omp 19.4.3. */
+const COMPLETION_REMOVED = [
+  'Giving up is a last resort. If truly blocked, your final message MUST describe what you tried and the exact blocker.',
+  'You NEVER give up due to uncertainty, missing information obtainable via tools or repo context, or needing a design decision you can derive yourself.',
+  'You MUST keep going until this ticket is closed. This matters.',
+] as const;
+const COMPLETION_TAIL = `\n\n${COMPLETION_REMOVED[0]}\n${COMPLETION_REMOVED[1]}\n\n${COMPLETION_REMOVED[2]}`;
+/** The `⁂ Completion` line naming that no `yield` tool exists, kept as omp wrote it. */
+const NO_YIELD =
+  'No `yield` tool exists: ROLE mentions of `yield`, sections, or output fields describe what your final message covers.';
+
+/** omp 19.4.3's blocks: an interactive main session's, and a dispatched child's without
+ *  and with its per-spawn block. */
+const OMP_MAIN = ompPrompt('main');
+const OMP_SUB = ompPrompt('sub');
+const SUB_BASE = OMP_SUB.slice(0, -1);
+const SUB_SPAWN = OMP_SUB.at(-1) ?? '';
+/** The per-spawn block omp renders for a child whose declaration's body is `body`. */
+const perSpawn = (body: string) =>
+  `⁂ Role\n${body}\n\n${span(SUB_SPAWN, '⁂ Context')}`;
+
+/** What a cratylus agent keeps of omp's template, eval guidance and footer: of the
+ *  template's head its rendering lines, `⁂ Runtime`, and of `⁂ Tool Policy` its
+ *  `# Tool I/O` and `# Specialized Tools`; the footer without its `<critical>` element. */
+function keptBlocks([
+  template = '',
+  browser = '',
+  commit = '',
+  dsm = '',
+  footer = '',
+]: readonly string[]): string[] {
+  return [
+    reword(
+      [
+        span(template, '- Final chat MAY use LaTeX', '# Personality'),
+        span(template, '⁂ Runtime', '⁂ Tool Policy'),
+        '⁂ Tool Policy',
+        span(template, '# Tool I/O', '# Exploration'),
+      ].join('\n\n'),
+      TEMPLATE_PAIRS,
+    ),
+    reword(browser, BROWSER_PAIRS),
+    commit,
+    dsm,
+    span(footer, '<project-context>', '<critical>'),
+  ];
+}
+const KEPT_MAIN = keptBlocks(OMP_MAIN);
+const KEPT_SUB_BASE = keptBlocks(SUB_BASE);
+/** What a cratylus agent keeps of its per-spawn block: from its assignment's `⁂ Context`
+ *  on, its peers and completion by line. */
+const KEPT_SPAWN = reword(
+  swap(
+    swap(
+      span(SUB_SPAWN, '⁂ Context'),
+      PEERS_REMOVED.map((line) => `\n${line}`).join(''),
+      '',
+    ),
+    COMPLETION_TAIL,
+    '',
+  ),
+  SPAWN_PAIRS,
+);
+
+/** A section omp 19.4.3 does not hold, added between `⁂ Delivery` and `⁂ Critical`. */
+const HINDSIGHT = '⁂ Hindsight\nRecalled memories are background knowledge.';
+const withHindsight = ([template = '', ...rest]: readonly string[]) => [
+  swap(template, '\n⁂ Critical\n', `\n${HINDSIGHT}\n\n⁂ Critical\n`),
+  ...rest,
+];
+/** What a cratylus agent keeps of {@link withHindsight}'s blocks. */
+const keptWithHindsight = ([template = '', ...rest]: readonly string[]) => [
+  `${template}\n\n${HINDSIGHT}`,
+  ...rest,
+];
+
+/** What a cratylus agent's session says at its start of what cratylus has not classified. */
+const naming = (...names: string[]) =>
+  `cratylus: omp's system prompt holds what cratylus has not classified, kept as omp wrote it: ${names.join('; ')}. cratylus's classification is judged against omp 19.4.3.`;
+
 describe('omp tool definitions', () => {
   const PATH = process.env.PATH;
   afterEach(() => {
@@ -1692,189 +1917,12 @@ describe('omp tool definitions', () => {
       }
     });
 
-    // ── The persona opens the system prompt ──
+    // ── A cratylus agent's system prompt opens with its definition ──
     //
-    // omp 19.1.0's prompt as `before_agent_start` hands it over: the template, an eval
-    // guidance block, the project-context footer and, for a dispatched child, the per-spawn
-    // block. Its text is quoted from `src/prompts/system/` of omp v19.1.0.
+    // omp's prompt is omp 19.4.3's (see `ompPrompt`); the shaping itself is pinned by
+    // `delivery/system-prompt` below. These legs pin whose session is shaped.
 
-    const IDENTITY = "You are omp's trusted coding assistant.";
-    const ENGINEERING = [
-      '- Correctness, then six-month maintainability. Delete dead weight; prefer boring design to needless abstraction.',
-      '- Compiled code: NEVER avoidable allocation, copying, computation.',
-      "- Unexpected repo changes are the user's; adapt. User-reported errors, failures, observations are ground truth; NEVER rerun checks to confirm them.",
-    ];
-    /** What of the template stays; the identity line, the `# Engineering` heading and the
-     *  three engineering lines go, and a section omp added since is among what stays. */
-    const KEPT_TEMPLATE_LINES = [
-      '- Final chat MAY use LaTeX math (`$`, `$$`) and color (\\textcolor, \\colorbox, \\fcolorbox).',
-      '',
-      '⁂ Runtime',
-      '# Internal URLs',
-      'Most FS/bash tools resolve these; path selectors: `read` docs.',
-      '',
-      '⁂ Hindsight',
-      'A section a newer omp adds, which cratylus has not judged.',
-      '',
-      '⁂ Tool Policy',
-      '# General',
-      'Every turn costs seconds: batch all independent reads/searches/checks into one turn. Once the change is verified, stop and report; no extra audits, broad suites, or repo-wide checks unless asked.',
-      '',
-      '# Exploration',
-      'NEVER open guessed files. Read small files whole; ranges only for large files. NEVER re-read content you already have.',
-    ];
-    const WORKFLOW = [
-      '⁂ Workflow',
-      '# 1. Before Editing',
-      '- Reuse existing patterns; NEVER add a second convention.',
-      '- Tool failed or file changed underneath? Re-read first.',
-      '',
-      '# 2. Hand-off',
-      '- NEVER run builds, tests, linters, formatters or smoke runs unless your assignment says to; the main agent verifies once all subagents land.',
-      '- Done → yield, naming the checks to run.',
-      '',
-      '# 3. Cleanup',
-      'Permanent fix/feature: update docs/changelog; delete throwaway scripts.',
-    ];
-    const DELIVERY = [
-      '⁂ Delivery',
-      '- NEVER fabricate output; unobserved claims = `[INFERENCE]`; report only verification you ran.',
-      '- Clean cutover: migrate every caller; remove obsolete code, comments, aliases, re-exports; no shims.',
-      '- Match the requested output format.',
-    ];
-    const CRITICAL = [
-      '⁂ Critical',
-      '<critical>',
-      '- NEVER yield while actionable work remains; a finished phase or todo is not a stop.',
-      '- NEVER re-audit applied edits or run git to validate them; tool results are verification.',
-      '</critical>',
-    ];
-    const TEMPLATE = [
-      IDENTITY,
-      '',
-      '# Engineering',
-      ...ENGINEERING,
-      ...KEPT_TEMPLATE_LINES,
-      '',
-      ...WORKFLOW,
-      '',
-      ...DELIVERY,
-      '',
-      ...CRITICAL,
-    ].join('\n');
-    const KEPT_TEMPLATE = KEPT_TEMPLATE_LINES.join('\n');
-    const EVAL_GUIDANCE =
-      "Binary analysis lives in eval's `dsm` namespace; read `help://eval/dsm` before use. Bare executable reads show metadata only.";
-    /** A repository's own text quoting passages of omp's prompt: in `<repo-rules>`, it is
-     *  not omp's. */
-    const FOOTER_HEAD = [
-      '<project-context>',
-      '<workstation>',
-      '- OS: darwin 27.2.0',
-      '</workstation>',
-      '',
-      '<repo-rules>',
-      'MUST follow these context files for all tasks:',
-      '<file path="/repo/AGENTS.md">',
-      "# What omp's prompt says, quoted from omp 19.1.0",
-      '- Compiled code: NEVER avoidable allocation, copying, computation.',
-      '⁂ Workflow',
-      'While work remains, you MUST continue with another tool call — investigate, edit.',
-      '</file>',
-      '</repo-rules>',
-      '</project-context>',
-    ];
-    const FOOTER_CRITICAL = [
-      '<critical>',
-      '- Each response MUST advance the task; completion only stopping condition.',
-      '- MUST default to informed action; do not ask for confirmation when tools or repo context can answer.',
-      '- Before yielding, MUST verify significant behavioral changes: run the specific test, command, or scenario covering the change.',
-      '</critical>',
-    ];
-    const APPEND = 'Text the product owner appended stays.';
-    const FOOTER = [...FOOTER_HEAD, '', ...FOOTER_CRITICAL, '', APPEND].join(
-      '\n',
-    );
-    const KEPT_FOOTER = [...FOOTER_HEAD, '', APPEND].join('\n');
-
-    const COOP = [
-      '⁂ Coop',
-      'You are operating on a piece of work assigned to you by the main agent.',
-      '',
-      '# Peers',
-      'Message peers via `write` with `path: "agent://<id>"` and `content`. Your id is `Lead.Engineer`.',
-      '',
-      'Your assignment sets your files and scope; stay inside it. Address peers by exact roster id; NEVER invent names.',
-    ];
-    const NEVER_GIVE_UP =
-      'You NEVER give up due to uncertainty, missing information obtainable via tools or repo context, or needing a design decision you can derive yourself.';
-    const KEEP_GOING =
-      'You MUST keep going until this ticket is closed. This matters.';
-    /** `⁂ Completion` of a child with no `yield` tool, and what stays of it. */
-    const COMPLETION_NO_YIELD = [
-      '⁂ Completion',
-      'No TODO tracking, no progress updates. Execute; your final message is your result.',
-      '',
-      'While work remains, you MUST continue with another tool call — investigate, edit. A reply without a tool call ends the run; its text reaches Main verbatim as your complete result. NEVER end on a plan, a promise of further work, or a question.',
-      '',
-      'No `yield` tool exists: ROLE mentions of `yield`, sections, or output fields describe what your final message covers.',
-      '',
-      'Giving up is a last resort. If truly blocked, your final message MUST describe what you tried and the exact blocker.',
-      NEVER_GIVE_UP,
-      '',
-      KEEP_GOING,
-    ];
-    const KEPT_NO_YIELD = [
-      '⁂ Completion',
-      'No TODO tracking, no progress updates. Execute; your final message is your result.',
-      '',
-      'A reply without a tool call ends the run; its text reaches Main verbatim as your complete result.',
-      '',
-      'No `yield` tool exists: ROLE mentions of `yield`, sections, or output fields describe what your final message covers.',
-      '',
-      'If truly blocked, your final message MUST describe what you tried and the exact blocker.',
-    ];
-    /** `⁂ Completion` of a child with a `yield` tool, and what stays of it. */
-    const COMPLETION_YIELD = [
-      '⁂ Completion',
-      'No TODO tracking, no progress updates. Execute; report results with `yield`.',
-      '',
-      'While work remains, you MUST continue with another tool call — investigate, edit. Save narrative for a terminal `yield` unless you intentionally record an incremental section.',
-      '',
-      'Yield protocol:',
-      '- Omit `type` for the normal single terminal structured result in `data`.',
-      '- Use non-empty `type: string[]` for incremental, non-terminal sections; calls accumulate by section.',
-      '- A data-less terminal `type: "result"` only finalizes previously submitted incremental sections; it NEVER substitutes for `data`.',
-      '',
-      'This is your only way to return a final result. For structured results, you NEVER put JSON in plain text or substitute a text summary for `data`.',
-      '',
-      'Giving up is a last resort. If truly blocked, you MUST terminal-yield `{ error }` describing what you tried and the exact blocker.',
-      NEVER_GIVE_UP,
-      '',
-      KEEP_GOING,
-    ];
-    const KEPT_YIELD = [
-      '⁂ Completion',
-      'No TODO tracking, no progress updates. Execute; report results with `yield`.',
-      '',
-      'Save narrative for a terminal `yield` unless you intentionally record an incremental section.',
-      '',
-      'Yield protocol:',
-      '- Omit `type` for the normal single terminal structured result in `data`.',
-      '- Use non-empty `type: string[]` for incremental, non-terminal sections; calls accumulate by section.',
-      '- A data-less terminal `type: "result"` only finalizes previously submitted incremental sections; it NEVER substitutes for `data`.',
-      '',
-      'This is your only way to return a final result. For structured results, you NEVER put JSON in plain text or substitute a text summary for `data`.',
-      '',
-      'If truly blocked, you MUST terminal-yield `{ error }` describing what you tried and the exact blocker.',
-    ];
     const BRIEF = 'Map the estuary before drawing its shipping routes.';
-    /** The per-spawn block omp renders for a child whose declaration body is `BRIEF`. */
-    const perSpawn = (completion: string[]) =>
-      ['⁂ Role', BRIEF, '', ...COOP, '', ...completion].join('\n');
-    const keptPerSpawn = (completion: string[]) =>
-      [...COOP, '', ...completion].join('\n');
-
     const ORIENT = 'What it is for.\nHow it starts.\nWhy it works.';
     const FORMS = `# Assignment forms\n\nThe product owner's prose is every agent's default assignment. A dispatch engages an agent's practice by giving its assignment in its task text in one of its forms:\n\n${TECH_LEAD_FORM}`;
     const DEFINITION = `You are the agent cartographer: Charts the estuary.\n\n${BRIEF}`;
@@ -1889,137 +1937,41 @@ describe('omp tool definitions', () => {
     const asChild = (name: string) => ({ agent: { kind: 'sub', name } });
     type Turn = { systemPrompt: string[] } | undefined;
 
-    it("opens a launched cratylus agent's prompt with its definition, then omp's prompt without the judged passages, the orientation and the assignment forms", async () => {
-      const session = await started('cartographer', undefined, ORIENT);
-      omp.agents = [installed(session.root), TECH_LEAD()];
-      await session.fire('session_start');
-      for (const turn of [1, 2]) {
-        const answered = (await session.fire('before_agent_start', 'main', {
-          systemPrompt: [TEMPLATE, EVAL_GUIDANCE, FOOTER],
-        })) as Turn;
-        expect(answered?.systemPrompt, `turn ${turn}`).toEqual([
-          DEFINITION,
-          KEPT_TEMPLATE,
-          EVAL_GUIDANCE,
-          KEPT_FOOTER,
-          ORIENT,
-          FORMS,
-        ]);
-      }
-    });
-
-    it('removes a passage in its own block only: a repository quoting omp keeps what it quotes', async () => {
-      const session = await started('cartographer');
-      omp.agents = [installed(session.root)];
-      await session.fire('session_start');
-      const main = (await session.fire('before_agent_start', 'main', {
-        systemPrompt: [TEMPLATE, EVAL_GUIDANCE, FOOTER],
-      })) as Turn;
-      const child = await started(undefined);
-      omp.agents = [installed(child.root)];
-      await child.fire(
-        'session_start',
-        'sub',
-        undefined,
-        asChild('cartographer'),
-      );
-      const dispatched = (await child.fire(
-        'before_agent_start',
-        'sub',
-        { systemPrompt: [TEMPLATE, FOOTER, perSpawn(COMPLETION_NO_YIELD)] },
-        asChild('cartographer'),
-      )) as Turn;
-      for (const [who, turn] of [
-        ['launched', main],
-        ['dispatched', dispatched],
-      ] as const) {
-        const text = turn?.systemPrompt.join('\n') ?? '';
-        for (const quoted of [
-          '- Compiled code: NEVER avoidable allocation, copying, computation.',
-          '⁂ Workflow\nWhile work remains, you MUST continue with another tool call — investigate, edit.',
-        ])
-          expect(text, who).toContain(quoted);
-        // omp's own text of the passage is gone: the quote is the only one left.
-        expect(text.split(ENGINEERING[1] ?? '').length, who).toBe(2);
-        expect(text, who).not.toContain('⁂ Delivery');
-        expect(text, who).not.toContain(IDENTITY);
-      }
-    });
-
-    it("opens a dispatched cratylus agent's prompt with its definition, its role section cut and the hand-back mechanics of its completion kept, with a yield tool or without", async () => {
-      for (const [form, completion, kept] of [
-        ['without a yield tool', COMPLETION_NO_YIELD, KEPT_NO_YIELD],
-        ['with a yield tool', COMPLETION_YIELD, KEPT_YIELD],
-      ] as const) {
-        const session = await started(undefined, undefined, ORIENT);
-        omp.agents = [installed(session.root), TECH_LEAD()];
-        await session.fire(
-          'session_start',
-          'sub',
-          undefined,
-          asChild('cartographer'),
-        );
-        const turn = (await session.fire(
-          'before_agent_start',
-          'sub',
-          {
-            systemPrompt: [
-              TEMPLATE,
-              EVAL_GUIDANCE,
-              FOOTER,
-              perSpawn([...completion]),
-            ],
-          },
-          asChild('cartographer'),
-        )) as Turn;
-        expect(turn?.systemPrompt, form).toEqual([
-          DEFINITION,
-          KEPT_TEMPLATE,
-          EVAL_GUIDANCE,
-          KEPT_FOOTER,
-          keptPerSpawn([...kept]),
-          ORIENT,
-          FORMS,
-        ]);
-        const text = turn?.systemPrompt.join('\n') ?? '';
-        // The body opens the prompt once; its role section is cut.
-        expect(text.split(BRIEF).length, form).toBe(2);
-        for (const handBack of [
-          'If truly blocked,',
-          'its text reaches Main verbatim',
-          'No `yield` tool exists',
-          'Yield protocol:',
-        ]) {
-          if (completion.join('\n').includes(handBack))
-            expect(text, `${form}: ${handBack}`).toContain(handBack);
-        }
-      }
-    });
-
-    it('leaves a dispatched child of any other agent, a child no declaration names and a plain session as they are', async () => {
+    it('leaves a dispatched child of any other agent, a child no declaration names and a plain session as omp built them, naming nothing', async () => {
       const session = await started(undefined, undefined, ORIENT);
       omp.agents = [
         installed(session.root),
-        declare({ name: 'pilot', description: 'd' }, BRIEF),
+        declare({ name: 'pilot', description: 'd' }, 'Fly.'),
         TECH_LEAD(),
       ];
-      const blocks = [TEMPLATE, EVAL_GUIDANCE, FOOTER];
-      const child = [...blocks, perSpawn(COMPLETION_NO_YIELD)];
+      const stderr = vi
+        .spyOn(process.stderr, 'write')
+        .mockImplementation(() => true);
+      // Each holds a section cratylus has not classified, which no such session names.
+      const child = withHindsight(OMP_SUB);
+      const pilot = [...withHindsight(SUB_BASE), perSpawn('Fly.')];
       for (const [who, kind, prompt, extra] of [
-        ['bundled child', 'sub', child, asChild('pilot')],
-        ['unnamed child', 'sub', child, asChild('ghost')],
+        ['child of another agent', 'sub', pilot, asChild('pilot')],
+        ['child no declaration names', 'sub', child, asChild('ghost')],
         ['child without a name', 'sub', child, {}],
-        ['plain session', 'main', blocks, {}],
+        ['plain session', 'main', withHindsight(OMP_MAIN), {}],
       ] as const) {
-        await session.fire('session_start', kind, undefined, extra);
+        const context = {
+          ...extra,
+          hasUI: false,
+          getSystemPrompt: () => prompt,
+        };
+        await session.fire('session_start', kind, undefined, context);
         const turn = (await session.fire(
           'before_agent_start',
           kind,
           { systemPrompt: prompt },
-          extra,
+          context,
         )) as Turn;
         expect(turn?.systemPrompt, who).toEqual([...prompt, ORIENT, FORMS]);
       }
+      expect(session.did.notices).toEqual([]);
+      expect(stderr).not.toHaveBeenCalled();
     });
 
     it("keeps omp's prompt whole for a launch of any other declaration, its definition after the orientation as before", async () => {
@@ -2027,12 +1979,10 @@ describe('omp tool definitions', () => {
       omp.agents = [declare({ name: 'pilot', description: 'd' }, 'Fly.')];
       await session.fire('session_start');
       const turn = (await session.fire('before_agent_start', 'main', {
-        systemPrompt: [TEMPLATE, EVAL_GUIDANCE, FOOTER],
+        systemPrompt: OMP_MAIN,
       })) as Turn;
       expect(turn?.systemPrompt).toEqual([
-        TEMPLATE,
-        EVAL_GUIDANCE,
-        FOOTER,
+        ...OMP_MAIN,
         ORIENT,
         'You are the agent pilot: d\n\nFly.',
       ]);
@@ -2049,13 +1999,9 @@ describe('omp tool definitions', () => {
       ];
       await session.fire('session_start');
       const through = (await session.fire('before_agent_start', 'main', {
-        systemPrompt: [TEMPLATE, FOOTER],
+        systemPrompt: OMP_MAIN,
       })) as Turn;
-      expect(through?.systemPrompt).toEqual([
-        DEFINITION,
-        KEPT_TEMPLATE,
-        KEPT_FOOTER,
-      ]);
+      expect(through?.systemPrompt).toEqual([DEFINITION, ...KEPT_MAIN]);
       // A path in the installation's `agents/` that does not resolve: no cratylus agent.
       const lost = await started('cartographer');
       mkdirSync(join(lost.root, 'agents'), { recursive: true });
@@ -2067,13 +2013,12 @@ describe('omp tool definitions', () => {
       ];
       await lost.fire('session_start');
       const unresolved = (await lost.fire('before_agent_start', 'main', {
-        systemPrompt: [TEMPLATE, FOOTER],
+        systemPrompt: OMP_MAIN,
       })) as Turn;
-      expect(unresolved?.systemPrompt).toEqual([TEMPLATE, FOOTER, DEFINITION]);
+      expect(unresolved?.systemPrompt).toEqual([...OMP_MAIN, DEFINITION]);
     });
 
     it('runs a dispatched child as the declaration omp carries in its role section, else the one its name equals exactly, a name in another case only where none is', async () => {
-      const blocks = [TEMPLATE, FOOTER];
       const session = await started();
       // A declaration of another agent named in another case comes first; the exact one wins.
       omp.agents = [
@@ -2089,26 +2034,21 @@ describe('omp tool definitions', () => {
       const exact = (await session.fire(
         'before_agent_start',
         'sub',
-        { systemPrompt: blocks },
+        { systemPrompt: SUB_BASE },
         asChild('cartographer'),
       )) as Turn;
-      expect(exact?.systemPrompt).toEqual([
-        DEFINITION,
-        KEPT_TEMPLATE,
-        KEPT_FOOTER,
-      ]);
+      expect(exact?.systemPrompt).toEqual([DEFINITION, ...KEPT_SUB_BASE]);
       // With none named exactly, the one named in any case.
       omp.agents = [installed(session.root, 'Cartographer')];
       const folded = (await session.fire(
         'before_agent_start',
         'sub',
-        { systemPrompt: blocks },
+        { systemPrompt: SUB_BASE },
         asChild('cartographer'),
       )) as Turn;
       expect(folded?.systemPrompt).toEqual([
         `You are the agent Cartographer: Charts the estuary.\n\n${BRIEF}`,
-        KEPT_TEMPLATE,
-        KEPT_FOOTER,
+        ...KEPT_SUB_BASE,
       ]);
       // Two declarations share the lowercased name omp hands over: the one whose body the
       // per-spawn `⁂ Role` section carries is the one dispatched.
@@ -2116,259 +2056,34 @@ describe('omp tool definitions', () => {
         declare({ name: 'Cartographer', description: 'Another.' }, 'Other.'),
         installed(session.root),
       ];
-      const other = [
-        '⁂ Role',
-        'Other.',
-        '',
-        ...COOP,
-        '',
-        ...COMPLETION_NO_YIELD,
-      ].join('\n');
       expect(
         await session.fire(
           'before_agent_start',
           'sub',
-          { systemPrompt: [...blocks, other] },
+          { systemPrompt: [...SUB_BASE, perSpawn('Other.')] },
           asChild('cartographer'),
         ),
       ).toBeUndefined();
       const ours = (await session.fire(
         'before_agent_start',
         'sub',
-        { systemPrompt: [...blocks, perSpawn(COMPLETION_NO_YIELD)] },
+        { systemPrompt: [...SUB_BASE, perSpawn(BRIEF)] },
         asChild('cartographer'),
       )) as Turn;
       expect(ours?.systemPrompt).toEqual([
         DEFINITION,
-        KEPT_TEMPLATE,
-        KEPT_FOOTER,
-        keptPerSpawn(KEPT_NO_YIELD),
+        ...KEPT_SUB_BASE,
+        KEPT_SPAWN,
       ]);
       // The whole Role body decides: the other declaration's body quoted in an assignment does not.
-      const quoting = [
-        '⁂ Role',
-        BRIEF,
-        '',
-        '⁂ Context',
-        'Other.',
-        '',
-        ...COOP,
-        '',
-        ...COMPLETION_NO_YIELD,
-      ].join('\n');
+      const quoting = `⁂ Role\n${BRIEF}\n\n⁂ Context\nOther.\n\n${span(SUB_SPAWN, '⁂ Coop')}`;
       const quoted = (await session.fire(
         'before_agent_start',
         'sub',
-        { systemPrompt: [...blocks, quoting] },
+        { systemPrompt: [...SUB_BASE, quoting] },
         asChild('cartographer'),
       )) as Turn;
       expect(quoted?.systemPrompt[0]).toBe(DEFINITION);
-    });
-
-    it("takes the last block whose first line is `⁂ Role` for a child's per-spawn block, whatever another extension appended after it", async () => {
-      const appended = '⁂ Roleplaying\nA block another extension appended.';
-      const prompt = [
-        TEMPLATE,
-        FOOTER,
-        perSpawn(COMPLETION_NO_YIELD),
-        appended,
-      ];
-      const session = await started(undefined, undefined, ORIENT);
-      omp.agents = [installed(session.root)];
-      await session.fire(
-        'session_start',
-        'sub',
-        undefined,
-        asChild('cartographer'),
-      );
-      const turn = (await session.fire(
-        'before_agent_start',
-        'sub',
-        { systemPrompt: prompt },
-        asChild('cartographer'),
-      )) as Turn;
-      expect(turn?.systemPrompt).toEqual([
-        DEFINITION,
-        KEPT_TEMPLATE,
-        KEPT_FOOTER,
-        keptPerSpawn(KEPT_NO_YIELD),
-        appended,
-        ORIENT,
-      ]);
-      // Its drift is checked there too: nothing is missing from it.
-      const checked = await started();
-      await checked.fire('session_start', 'sub', undefined, {
-        getSystemPrompt: () => prompt,
-      });
-      expect(checked.did.notices).toEqual([]);
-    });
-
-    it("removes a child's completion passages in its own `⁂ Completion` section only: an assignment quoting them, or the heading, keeps them", async () => {
-      const quoted = [
-        'While work remains, you MUST continue with another tool call — investigate, edit.',
-        'NEVER end on a plan, a promise of further work, or a question.',
-        'Quote: Giving up is a last resort. It is the assignment that says so.',
-        NEVER_GIVE_UP,
-        KEEP_GOING,
-        '```',
-        '⁂ Completion',
-        'Giving up is a last resort.',
-        KEEP_GOING,
-        '```',
-      ];
-      const withContext = (completion: string[]) =>
-        [
-          '⁂ Role',
-          BRIEF,
-          '',
-          '⁂ Context',
-          ...quoted,
-          '',
-          ...COOP,
-          '',
-          ...completion,
-        ].join('\n');
-      const session = await started();
-      omp.agents = [installed(session.root)];
-      await session.fire(
-        'session_start',
-        'sub',
-        undefined,
-        asChild('cartographer'),
-      );
-      const turn = (await session.fire(
-        'before_agent_start',
-        'sub',
-        { systemPrompt: [TEMPLATE, FOOTER, withContext(COMPLETION_NO_YIELD)] },
-        asChild('cartographer'),
-      )) as Turn;
-      expect(turn?.systemPrompt.at(-1)).toBe(
-        ['⁂ Context', ...quoted, '', ...COOP, '', ...KEPT_NO_YIELD].join('\n'),
-      );
-      // The drift check looks in `⁂ Completion` alone: a passage omp's Completion lost is
-      // missing though the assignment quotes it.
-      const without = COMPLETION_NO_YIELD.filter(
-        (line) => line !== NEVER_GIVE_UP,
-      );
-      const checked = await started();
-      await checked.fire('session_start', 'sub', undefined, {
-        getSystemPrompt: () => [TEMPLATE, FOOTER, withContext(without)],
-      });
-      expect(checked.did.notices).toHaveLength(1);
-      expect(String(checked.did.notices[0])).toContain(
-        'the completion line against giving up',
-      );
-    });
-
-    describe('warns of a passage omp no longer holds', () => {
-      /** omp's prompt after a release that dropped the compiled-code line and the Workflow
-       *  section from the template, and the critical element from the footer. */
-      const NEWER_TEMPLATE = TEMPLATE.replace(
-        `${ENGINEERING[1]}\n`,
-        '',
-      ).replace(`${WORKFLOW.join('\n')}\n\n`, '');
-      const NEWER_FOOTER = FOOTER.replace(
-        `${FOOTER_CRITICAL.join('\n')}\n\n`,
-        '',
-      );
-      const LOST = [
-        'the engineering line on compiled code',
-        'the Workflow section',
-        'the critical element after the project context',
-      ];
-
-      it('once at session start, naming each missing passage and the release judged against, the session proceeding', async () => {
-        omp.agents = [declare({ name: 'pilot', description: 'd' }, 'Fly.')];
-        for (const flag of [undefined, 'pilot']) {
-          const session = await started(flag);
-          await session.fire('session_start', 'main', undefined, {
-            getSystemPrompt: () => [
-              NEWER_TEMPLATE,
-              EVAL_GUIDANCE,
-              NEWER_FOOTER,
-            ],
-          });
-          expect(session.did.notices, flag ?? 'plain').toHaveLength(1);
-          const notice = String(session.did.notices[0]);
-          for (const passage of LOST) expect(notice).toContain(passage);
-          expect(notice).not.toContain('the Delivery section');
-          expect(notice).toContain('19.1.0');
-          expect(notice).toContain('keeps the rest as omp builds it');
-          // The session proceeds: the launch is made.
-          expect(session.did.status).toEqual(
-            flag === undefined ? [] : [['cratylus-agent', 'pilot']],
-          );
-        }
-      });
-
-      it('for a dispatched child, which holds the sentences of its completion too', async () => {
-        for (const [form, completion, lost] of [
-          [
-            'without a yield tool',
-            COMPLETION_NO_YIELD.map((line) =>
-              line
-                .replace('Giving up is a last resort. ', '')
-                .replace(
-                  ' NEVER end on a plan, a promise of further work, or a question.',
-                  '',
-                ),
-            ),
-            [
-              'the completion sentence that giving up is a last resort',
-              'the completion sentence against ending on a plan',
-            ],
-          ],
-          [
-            'with a yield tool',
-            COMPLETION_YIELD.filter((line) => line !== NEVER_GIVE_UP),
-            ['the completion line against giving up'],
-          ],
-        ] as const) {
-          const session = await started();
-          await session.fire('session_start', 'sub', undefined, {
-            getSystemPrompt: () => [
-              TEMPLATE,
-              FOOTER,
-              perSpawn([...completion]),
-            ],
-          });
-          expect(session.did.notices, form).toHaveLength(1);
-          const notice = String(session.did.notices[0]);
-          for (const passage of lost) expect(notice, form).toContain(passage);
-          expect(notice, form).not.toContain('the Workflow section');
-        }
-      });
-
-      it('for a passage a form of the block does not render, only where the block holds the form', async () => {
-        // The sentence against ending on a plan is rendered without a yield tool alone: its
-        // absence beside the yield form is no drift.
-        const session = await started();
-        await session.fire('session_start', 'sub', undefined, {
-          getSystemPrompt: () => [TEMPLATE, FOOTER, perSpawn(COMPLETION_YIELD)],
-        });
-        expect(session.did.notices).toEqual([]);
-      });
-
-      it('by a main session of the template and footer passages alone', async () => {
-        for (const flag of [undefined, 'cartographer']) {
-          const session = await started(flag);
-          omp.agents = [installed(session.root)];
-          await session.fire('session_start', 'main', undefined, {
-            getSystemPrompt: () => [TEMPLATE, EVAL_GUIDANCE, FOOTER],
-          });
-          expect(session.did.notices, flag ?? 'plain').toEqual([]);
-        }
-      });
-
-      it('nowhere where omp binds no system prompt, or one without a block', async () => {
-        for (const getSystemPrompt of [undefined, () => []]) {
-          const session = await started();
-          await session.fire('session_start', 'main', undefined, {
-            ...(getSystemPrompt === undefined ? {} : { getSystemPrompt }),
-          });
-          expect(session.did.notices).toEqual([]);
-        }
-      });
     });
 
     it('nests the fields of a list of objects beneath it in the assignment form, each with its shape, need and meaning', async () => {
@@ -2767,109 +2482,6 @@ describe('omp tool definitions', () => {
     const ORIENTATION = 'What cratylus is for.\nHow to start.';
     const FORMS = /^# Assignment forms\n[\s\S]*\n {2}\{"chart": …\}\n/;
 
-    // Excerpts of omp 19.1.0's rendered system, project and subagent templates.
-    const ENGINEERING = [
-      '- Final chat MAY use LaTeX math (`$`, `$$`) and color (\\textcolor, \\colorbox, \\fcolorbox).',
-      '- Visuals: first fit wins; one form per idea, NEVER the same content twice.',
-    ].join('\n');
-    const RUNTIME = [
-      '⁂ Runtime',
-      '# Internal URLs',
-      'Most FS/bash tools resolve these; path selectors: `read` docs. Further sub-paths, queries, limits: help://read/urls.',
-    ].join('\n');
-    const TOOL_POLICY = [
-      '⁂ Tool Policy',
-      '# Tool I/O',
-      '- Prefer relative paths.',
-    ].join('\n');
-    const KEPT_TEMPLATE = [ENGINEERING, RUNTIME, TOOL_POLICY];
-    const PROJECT_CONTEXT = [
-      '<project-context>',
-      '<workstation>',
-      '- OS: linux',
-      '</workstation>',
-      '</project-context>',
-    ].join('\n');
-    const APPEND = 'Use the estuary survey notes.';
-    const KEPT_FOOTER = [PROJECT_CONTEXT, APPEND].join('\n\n');
-
-    function harnessPrompt(
-      kind: 'main' | 'sub',
-      added?: { heading: string; banner: string },
-    ): string[] {
-      const template = [
-        [
-          "You are omp's trusted coding assistant.",
-          '',
-          '# Engineering',
-          '- Correctness, then six-month maintainability. Delete dead weight; prefer boring design to needless abstraction.',
-          '- Compiled code: NEVER avoidable allocation, copying, computation.',
-          "- Unexpected repo changes are the user's; adapt. User-reported errors, failures, observations are ground truth; NEVER rerun checks to confirm them.",
-          ENGINEERING,
-        ].join('\n'),
-        RUNTIME,
-        TOOL_POLICY,
-        ...(added ? [added.heading] : []),
-        [
-          '⁂ Workflow',
-          '# 1. Before Editing',
-          '- Reuse existing patterns; NEVER add a second convention.',
-          '',
-          ...(kind === 'main'
-            ? [
-                '# 2. Verify',
-                'Run the narrowest check that exercises the change, once. Investigation: the output is the proof; no tests.',
-              ]
-            : ['# 2. Hand-off', '- Done → yield, naming the checks to run.']),
-          '',
-          '# 3. Cleanup',
-          kind === 'main'
-            ? 'After smoke proof: permanent fix/feature: update docs/changelog; delete throwaway scripts.'
-            : 'Permanent fix/feature: update docs/changelog; delete throwaway scripts.',
-        ].join('\n'),
-        [
-          '⁂ Delivery',
-          '- NEVER fabricate output; unobserved claims = `[INFERENCE]`; report only verification you ran.',
-        ].join('\n'),
-        [
-          '⁂ Critical',
-          '<critical>',
-          '- NEVER yield while actionable work remains; a finished phase or todo is not a stop.',
-          '</critical>',
-        ].join('\n'),
-        ...(added ? [added.banner] : []),
-      ].join('\n\n');
-      const footer = [
-        PROJECT_CONTEXT,
-        '',
-        '<critical>',
-        '- Each response MUST advance the task; completion only stopping condition.',
-        '- MUST default to informed action; do not ask for confirmation when tools or repo context can answer.',
-        kind === 'main'
-          ? '- Before yielding, MUST verify significant behavioral changes: run the specific test, command, or scenario covering the change.'
-          : "- Changes complete → yield; verification is main agent's job. NEVER run it yourself unless your assignment explicitly instructs it.",
-        '</critical>',
-        '',
-        APPEND,
-      ].join('\n');
-      return [template, footer];
-    }
-
-    const COOP = [
-      '⁂ Coop',
-      'You are operating on a piece of work assigned to you by the main agent.',
-    ].join('\n');
-    const COMPLETION = [
-      '⁂ Completion',
-      'No TODO tracking, no progress updates. Execute; your final message is your result.',
-    ].join('\n');
-    const HAND_BACK =
-      'A reply without a tool call ends the run; its text reaches Main verbatim as your complete result.';
-    const YIELD =
-      'No `yield` tool exists: ROLE mentions of `yield`, sections, or output fields describe what your final message covers.';
-    const BLOCKED =
-      'If truly blocked, your final message MUST describe what you tried and the exact blocker.';
-
     afterEach(() => {
       omp.agents = [];
       omp.discovered.length = 0;
@@ -2878,12 +2490,21 @@ describe('omp tool definitions', () => {
       omp.selections.length = 0;
       for (const key of Object.keys(omp.runtime)) delete omp.runtime[key];
       omp.writes.length = 0;
+      vi.restoreAllMocks();
     });
 
-    async function turn(
-      kind: 'main' | 'sub',
-      systemPrompt: string[],
-      dump?: string,
+    /** The emitted module in a stand-in omp whose installation holds the cartographer as a
+     *  cratylus agent, the one agent discovery answers: a main session launched with
+     *  `--agent cartographer`, a plain one, or a child omp dispatched as the cartographer.
+     *  Each event fires with omp's `prompt` bound as `ctx.getSystemPrompt`, none where it is
+     *  `undefined`; omp gives a dispatched child no UI. What the session says is in
+     *  `notices` (`ui.notify`) and `stderr`. */
+    async function session(
+      as: 'launched' | 'plain' | 'dispatched',
+      {
+        hasUI = as !== 'dispatched',
+        dump,
+      }: { hasUI?: boolean; dump?: string } = {},
     ) {
       const factory = await emitted({
         name: 'stand in',
@@ -2924,7 +2545,6 @@ describe('omp tool definitions', () => {
         },
       ];
 
-      let effective = systemPrompt;
       type Handler = (event: unknown, ctx: unknown) => unknown;
       const handlers = new Map<string, Handler>();
       await factory({
@@ -2932,7 +2552,7 @@ describe('omp tool definitions', () => {
         registerTool: () => {},
         registerFlag: () => {},
         getFlag: (name: string) =>
-          name === 'agent' && kind === 'main'
+          name === 'agent' && as === 'launched'
             ? NAME
             : name === 'dump-system-prompt'
               ? dump
@@ -2941,91 +2561,429 @@ describe('omp tool definitions', () => {
         setModel: async () => {},
         setThinkingLevel: () => {},
       });
-      const ctx = {
-        cwd: dir,
-        agent: kind === 'main' ? { kind } : { kind, name: NAME },
-        model: { provider: 'fixture', id: 'base' },
-        modelRegistry: { standIn: 'registry' },
-        ui: { setStatus: () => {}, notify: () => {} },
-        getSystemPrompt: () => effective,
+      const notices: [unknown, unknown][] = [];
+      const stderr = vi
+        .spyOn(process.stderr, 'write')
+        .mockImplementation(() => true);
+      const fire = (
+        event: string,
+        payload: unknown,
+        prompt?: readonly string[],
+      ) =>
+        handlers.get(event)?.(payload, {
+          cwd: dir,
+          agent:
+            as === 'dispatched'
+              ? { kind: 'sub', name: NAME }
+              : { kind: 'main' },
+          model: { provider: 'fixture', id: 'base' },
+          modelRegistry: { standIn: 'registry' },
+          hasUI,
+          ui: {
+            setStatus: () => {},
+            notify: (message: unknown, type: unknown) =>
+              notices.push([message, type]),
+          },
+          ...(prompt === undefined ? {} : { getSystemPrompt: () => prompt }),
+        });
+      return {
+        notices,
+        stderr: () => stderr.mock.calls.map(([chunk]) => String(chunk)),
+        fire,
+        start: (prompt?: readonly string[]) =>
+          fire('session_start', {}, prompt),
+        /** The prompt `before_agent_start` leaves of omp's `prompt`. */
+        turn: async (prompt: readonly string[]) =>
+          (
+            (await fire(
+              'before_agent_start',
+              { systemPrompt: prompt },
+              prompt,
+            )) as { systemPrompt: string[] } | undefined
+          )?.systemPrompt,
       };
-      await handlers.get('session_start')?.({}, ctx);
-      const result = (await handlers.get('before_agent_start')?.(
-        { systemPrompt },
-        ctx,
-      )) as { systemPrompt: string[] };
-      // The session's effective prompt, once every extension has changed it.
-      if (dump !== undefined) {
-        effective = result.systemPrompt;
-        await handlers.get('turn_start')?.({ type: 'turn_start' }, ctx);
-      }
-      return result.systemPrompt;
     }
 
-    // Compare every substantive line in the retained blocks, permitting
-    // paragraph spacing to change when a passage is removed.
-    function lines(block: string) {
-      return block.split('\n').filter((line) => line.trim() !== '');
-    }
+    /** What omp's persona and its constraints on the agent open with, in omp 19.4.3. */
+    const PERSONA_AND_CONSTRAINTS = [
+      "You are omp's trusted coding assistant.",
+      '# Engineering',
+      '# Personality',
+      '# Values',
+      '# Tone',
+      '# Escalation',
+      '# General',
+      '# Exploration',
+      '# Delegation',
+      '⁂ Workflow',
+      '⁂ Delivery',
+      '⁂ Critical',
+      '- Each response MUST advance the task',
+    ];
 
     it("delivery/system-prompt: a launched agent's system prompt", async () => {
-      const [definition, template, footer, ...added] = await turn(
-        'main',
-        harnessPrompt('main'),
-      );
-      expect(definition).toBe(DEFINITION);
-      expect(lines(template ?? '')).toEqual(lines(KEPT_TEMPLATE.join('\n')));
-      expect(lines(footer ?? '')).toEqual(lines(KEPT_FOOTER));
-      expect(added).toEqual([ORIENTATION, expect.stringMatching(FORMS)]);
+      const launched = await session('launched');
+      await launched.start(OMP_MAIN);
+      for (const turn of [1, 2])
+        expect(await launched.turn(OMP_MAIN), `turn ${turn}`).toEqual([
+          DEFINITION,
+          ...KEPT_MAIN,
+          ORIENTATION,
+          expect.stringMatching(FORMS),
+        ]);
+      const text = (await launched.turn(OMP_MAIN))?.join('\n') ?? '';
+      for (const capability of [
+        '# Internal URLs',
+        '# Tool Inventory',
+        '# Tool Commands',
+        '# Specialized Tools',
+        '<project-context>',
+      ])
+        expect(text).toContain(capability);
+      for (const persona of PERSONA_AND_CONSTRAINTS)
+        expect(text).not.toContain(persona);
+      // omp's personality slot is emptied for the launch.
+      expect(omp.runtime.personality).toBe('none');
+      expect(launched.notices).toEqual([]);
+      expect(launched.stderr()).toEqual([]);
     });
 
     it("delivery/system-prompt: a dispatched agent's system prompt", async () => {
-      const perSpawn = [
-        `⁂ Role\n${BODY}`,
-        '⁂ Context\nSurvey the eastern channel.',
-        COOP,
-        COMPLETION,
-        `While work remains, you MUST continue with another tool call — investigate, edit. ${HAND_BACK} NEVER end on a plan, a promise of further work, or a question.`,
-        YIELD,
-        `Giving up is a last resort. ${BLOCKED}`,
-        'You NEVER give up due to uncertainty, missing information obtainable via tools or repo context, or needing a design decision you can derive yourself.',
-        'You MUST keep going until this ticket is closed. This matters.',
-      ].join('\n\n');
-      const [definition, template, footer, spawn, ...added] = await turn(
-        'sub',
-        [...harnessPrompt('sub'), perSpawn],
-      );
-      expect(definition).toBe(DEFINITION);
-      expect(lines(template ?? '')).toEqual(lines(KEPT_TEMPLATE.join('\n')));
-      expect(lines(footer ?? '')).toEqual(lines(KEPT_FOOTER));
-      expect(lines(spawn ?? '')).toEqual(
-        lines(
-          [
-            '⁂ Context\nSurvey the eastern channel.',
-            COOP,
-            COMPLETION,
-            HAND_BACK,
-            YIELD,
-            BLOCKED,
-          ].join('\n'),
+      const prompt = [...SUB_BASE, perSpawn(BODY)];
+      const child = await session('dispatched');
+      await child.start(prompt);
+      const turn = await child.turn(prompt);
+      expect(turn).toEqual([
+        DEFINITION,
+        ...KEPT_SUB_BASE,
+        KEPT_SPAWN,
+        ORIENTATION,
+        expect.stringMatching(FORMS),
+      ]);
+      const text = turn?.join('\n') ?? '';
+      // Its body opens the prompt once: omp's role section is cut.
+      expect(text.split(BODY)).toHaveLength(2);
+      for (const kept of [
+        '⁂ Context\nTrivial no-op task.',
+        '# Tool Inventory',
+        '<project-context>',
+        'its text reaches the agent that dispatched you verbatim as your result.',
+        NO_YIELD,
+      ])
+        expect(text).toContain(kept);
+      for (const removed of [
+        ...PERSONA_AND_CONSTRAINTS,
+        ...PEERS_REMOVED,
+        ...COMPLETION_REMOVED,
+      ])
+        expect(text).not.toContain(removed);
+      expect(child.notices).toEqual([]);
+      expect(child.stderr()).toEqual([]);
+    });
+
+    it("delivery/system-prompt: another session keeps the harness's prompt whole", async () => {
+      const prompt = withHindsight(OMP_MAIN);
+      const plain = await session('plain');
+      await plain.start(prompt);
+      expect(await plain.turn(prompt)).toEqual([
+        ...prompt,
+        ORIENTATION,
+        expect.stringMatching(FORMS),
+      ]);
+      // Its personality included: omp renders it, and nothing empties it.
+      expect(prompt[0]).toContain('\n# Personality\n');
+      expect(omp.writes.map(([id]) => id)).not.toContain('personality');
+      // Nothing is named in it, though it holds what cratylus has not classified.
+      expect(plain.notices).toEqual([]);
+      expect(plain.stderr()).toEqual([]);
+    });
+
+    it('delivery/system-prompt: removes a constraint the harness rewords', async () => {
+      // A line of each place cratylus removes, as a later omp might word it.
+      const reworded: Pairs = [
+        [
+          '- AVOID verbose explanation of own work unless asked.',
+          '- Explain your own work only when asked.',
+        ],
+        [
+          '- **Single-pass edits.** Batch every known edit, including existing tests asserting a value or symbol you changed, into one call. NEVER confirm an edit by re-reading or grepping.',
+          '- **Single-pass edits.** Batch every known edit into one call.',
+        ],
+        [
+          '- Path from an import or config? Resolve it from the file holding it, not cwd. NEVER scan `/`, `~`, or ancestors of the project for it.',
+          '- Path from an import or config? Resolve it from the file holding it.',
+        ],
+        [
+          '- Reuse existing patterns; NEVER add a second convention.',
+          '- Reuse the patterns the code already has.',
+        ],
+        [
+          '- Match the requested output format.',
+          '- Answer in the format the request names.',
+        ],
+        [
+          '- NEVER narrate or weigh session limits, token budgets, or effort estimates.',
+          '- Leave session limits, token budgets and effort estimates unspoken.',
+        ],
+        [
+          '- MUST default to informed action; do not ask for confirmation when tools or repo context can answer.',
+          '- Act on what tools and the repository answer.',
+        ],
+      ];
+      const newer = OMP_MAIN.map((block) =>
+        reworded.reduce(
+          (text, [line, wording]) =>
+            text.includes(line) ? swap(text, line, wording) : text,
+          block,
         ),
       );
-      expect(added).toEqual([ORIENTATION, expect.stringMatching(FORMS)]);
+      for (const [line] of reworded)
+        expect(newer.join('\n')).not.toContain(line);
+      const launched = await session('launched');
+      await launched.start(newer);
+      const turn = await launched.turn(newer);
+      expect(turn).toEqual([
+        DEFINITION,
+        ...KEPT_MAIN,
+        ORIENTATION,
+        expect.stringMatching(FORMS),
+      ]);
+      for (const [, wording] of reworded)
+        expect(turn?.join('\n')).not.toContain(wording);
+      expect(launched.notices).toEqual([]);
+      expect(launched.stderr()).toEqual([]);
     });
 
     it('delivery/system-prompt: keeps what a newer harness adds', async () => {
-      const heading = '# Tide data\nRead the current tide table.';
-      const banner = '⁂ Survey Data\nThe survey coordinates are in WGS 84.';
-      const [definition, template, footer, ...added] = await turn(
-        'main',
-        harnessPrompt('main', { heading, banner }),
+      // A section omp 19.4.3 does not hold, and a heading `⁂ Tool Policy` does not.
+      const hooks = '# Hooks\nHooks run before each tool call.';
+      const [template = '', ...rest] = withHindsight(OMP_MAIN);
+      const newer = [
+        swap(template, '\n# Delegation\n', `\n${hooks}\n\n# Delegation\n`),
+        ...rest,
+      ];
+      const launched = await session('launched');
+      await launched.start(newer);
+      for (const turn of [1, 2])
+        expect(await launched.turn(newer), `turn ${turn}`).toEqual([
+          DEFINITION,
+          `${KEPT_MAIN[0]}\n\n${hooks}\n\n${HINDSIGHT}`,
+          ...KEPT_MAIN.slice(1),
+          ORIENTATION,
+          expect.stringMatching(FORMS),
+        ]);
+      // Named once, at session start, in prompt order.
+      expect(launched.notices).toEqual([
+        [naming('⁂ Tool Policy › # Hooks', '⁂ Hindsight'), 'warning'],
+      ]);
+      expect(launched.stderr()).toEqual([]);
+    });
+
+    it('delivery/system-prompt: names an unclassified section without a UI', async () => {
+      const newer = withHindsight(OMP_MAIN);
+      const printed = await session('launched', { hasUI: false });
+      await printed.start(newer);
+      expect(printed.stderr()).toEqual([`${naming('⁂ Hindsight')}\n`]);
+      expect(printed.notices).toEqual([]);
+      expect(await printed.turn(newer)).toEqual([
+        DEFINITION,
+        ...keptWithHindsight(KEPT_MAIN),
+        ORIENTATION,
+        expect.stringMatching(FORMS),
+      ]);
+    });
+
+    it('delivery/system-prompt: rewords a judged capability line', async () => {
+      const [line, wording] = FIND;
+      expect(OMP_MAIN[0]).toContain(`\n${line}\n`);
+      const launched = await session('launched');
+      await launched.start(OMP_MAIN);
+      const [, template] = (await launched.turn(OMP_MAIN)) ?? [];
+      expect(template).toBe(KEPT_MAIN[0]);
+      // In its place: after omp's line on its language server, as cratylus words that.
+      expect(template).toContain(
+        `\n- Language server (\`lsp\`): code intelligence: definitions, type definitions, implementations, references, hover, diagnostics; code actions for refactors, imports and fixes.\n${wording}\n`,
       );
-      expect(definition).toBe(DEFINITION);
-      expect(lines(template ?? '')).toEqual(
-        lines([...KEPT_TEMPLATE, heading, banner].join('\n')),
-      );
-      expect(lines(footer ?? '')).toEqual(lines(KEPT_FOOTER));
-      expect(added).toEqual([ORIENTATION, expect.stringMatching(FORMS)]);
+      expect(template).not.toContain(line);
+      expect(launched.notices).toEqual([]);
+    });
+
+    it('delivery/system-prompt: keeps a capability line the harness rewords', async () => {
+      const [line, wording] = FIND;
+      const newer =
+        '- Unknown behavior/location: descriptive `find` FIRST, then `grep`/`glob` for known text.';
+      const [template = '', ...rest] = OMP_MAIN;
+      const prompt = [swap(template, line, newer), ...rest];
+      const launched = await session('launched');
+      await launched.start(prompt);
+      expect(await launched.turn(prompt)).toEqual([
+        DEFINITION,
+        swap(KEPT_MAIN[0] ?? '', wording, newer),
+        ...KEPT_MAIN.slice(1),
+        ORIENTATION,
+        expect.stringMatching(FORMS),
+      ]);
+      expect(launched.notices).toEqual([
+        [naming(`⁂ Tool Policy › # Specialized Tools: "${newer}"`), 'warning'],
+      ]);
+    });
+
+    it("keeps what a repository's context file quotes of omp's prompt", async () => {
+      const quotes = [
+        "You are omp's trusted coding assistant.",
+        '⁂ Workflow',
+        '- Reuse existing patterns; NEVER add a second convention.',
+        FIND[0],
+        PEERS_REMOVED[1],
+        COMPLETION_REMOVED[2],
+        span(OMP_MAIN[4] ?? '', '<critical>'),
+      ].join('\n');
+      const APPEND = 'Use the estuary survey notes.';
+      /** omp's footer of a repository whose context file quotes omp, and a text appended. */
+      const quoting = (footer: string) =>
+        `${swap(
+          footer,
+          '</workstation>\n</project-context>',
+          `</workstation>\n\n<repo-rules>\nMUST follow these context files for all tasks:\n<file path="/repo/AGENTS.md">\n# What omp's prompt says\n${quotes}\n</file>\n</repo-rules>\n</project-context>`,
+        )}\n\n${APPEND}`;
+      /** What a cratylus agent keeps of it: all but omp's own `<critical>` element. */
+      const kept = (footer: string) =>
+        swap(quoting(footer), `\n\n${span(footer, '<critical>')}`, '');
+      const [, , , , mainFooter = ''] = OMP_MAIN;
+      const [, , , , subFooter = ''] = SUB_BASE;
+
+      const main = [...OMP_MAIN.slice(0, 4), quoting(mainFooter)];
+      const launched = await session('launched');
+      await launched.start(main);
+      expect(await launched.turn(main)).toEqual([
+        DEFINITION,
+        ...KEPT_MAIN.slice(0, 4),
+        kept(mainFooter),
+        ORIENTATION,
+        expect.stringMatching(FORMS),
+      ]);
+
+      const sub = [...SUB_BASE.slice(0, 4), quoting(subFooter), perSpawn(BODY)];
+      const child = await session('dispatched');
+      await child.start(sub);
+      expect(await child.turn(sub)).toEqual([
+        DEFINITION,
+        ...KEPT_SUB_BASE.slice(0, 4),
+        kept(subFooter),
+        KEPT_SPAWN,
+        ORIENTATION,
+        expect.stringMatching(FORMS),
+      ]);
+      expect(kept(mainFooter)).toContain(quotes);
+      expect([...launched.notices, ...child.notices]).toEqual([]);
+    });
+
+    it("keeps what an assignment's `⁂ Context` and `⁂ Plan` quote of omp's prompt", async () => {
+      const [judged] = SPAWN_PAIRS[0] ?? [];
+      const assignment = [
+        '⁂ Context',
+        "Chart the eastern channel. omp's prompt to a child, quoted:",
+        '```',
+        '⁂ Coop',
+        '# Peers',
+        judged,
+        ...PEERS_REMOVED,
+        '⁂ Completion',
+        ...COMPLETION_REMOVED,
+        '```',
+        '',
+        '⁂ Plan',
+        '1. Sound the channel.',
+        `2. ${COMPLETION_REMOVED[2]}`,
+      ].join('\n');
+      const prompt = [
+        ...SUB_BASE,
+        `⁂ Role\n${BODY}\n\n${assignment}\n\n${span(SUB_SPAWN, '⁂ Coop')}`,
+      ];
+      const child = await session('dispatched');
+      await child.start(prompt);
+      const turn = await child.turn(prompt);
+      expect(turn?.slice(0, -2)).toEqual([
+        DEFINITION,
+        ...KEPT_SUB_BASE,
+        `${assignment}\n\n${span(KEPT_SPAWN, '⁂ Coop')}`,
+      ]);
+      expect(child.notices).toEqual([]);
+    });
+
+    it("takes the last block whose first line is `⁂ Role` for a child's per-spawn block, and keeps another extension's blocks as they are", async () => {
+      const earlier = '⁂ Role\nA role another extension states.';
+      const appended = [
+        '⁂ Roleplaying',
+        '⁂ Workflow',
+        '- Reuse existing patterns; NEVER add a second convention.',
+        FIND[0],
+      ].join('\n');
+      const prompt = [...SUB_BASE, earlier, perSpawn(BODY), appended];
+      const child = await session('dispatched');
+      await child.start(prompt);
+      expect(await child.turn(prompt)).toEqual([
+        DEFINITION,
+        ...KEPT_SUB_BASE,
+        earlier,
+        KEPT_SPAWN,
+        appended,
+        ORIENTATION,
+        expect.stringMatching(FORMS),
+      ]);
+      expect(child.notices).toEqual([]);
+    });
+
+    it('names what a dispatched child holds unclassified through ui.notify alone, never on stderr, in prompt order', async () => {
+      const tree = '# Working Tree\nThe tree is shared with other agents.';
+      const broadcast = '- Broadcast: write `agent://all` to reach every peer.';
+      const english = 'Report in English.';
+      const handoff = '⁂ Handoff\nHand back a summary.';
+      const discovery = span(SUB_SPAWN, '- Discovery:', '- Follow-up:');
+      /** A per-spawn block holding a heading, a line and a section omp 19.4.3's does not. */
+      const newer = (spawn: string) =>
+        `${swap(
+          swap(
+            swap(spawn, '\n# Peers\n', `\n${tree}\n\n# Peers\n`),
+            discovery,
+            `${discovery}\n${broadcast}`,
+          ),
+          NO_YIELD,
+          `${NO_YIELD}\n${english}`,
+        )}\n\n${handoff}`;
+      const prompt = [...withHindsight(SUB_BASE), newer(perSpawn(BODY))];
+      const child = await session('dispatched', { hasUI: false });
+      await child.start(prompt);
+      expect(child.notices).toEqual([
+        [
+          naming(
+            '⁂ Hindsight',
+            '⁂ Coop › # Working Tree',
+            `⁂ Coop › # Peers: "${broadcast}"`,
+            `⁂ Completion: "${english}"`,
+            '⁂ Handoff',
+          ),
+          'warning',
+        ],
+      ]);
+      expect(child.stderr()).toEqual([]);
+      expect(await child.turn(prompt)).toEqual([
+        DEFINITION,
+        ...keptWithHindsight(KEPT_SUB_BASE),
+        newer(KEPT_SPAWN),
+        ORIENTATION,
+        expect.stringMatching(FORMS),
+      ]);
+    });
+
+    it('names nothing where omp binds no system prompt, or one without a block', async () => {
+      for (const as of ['launched', 'dispatched'] as const)
+        for (const prompt of [undefined, []]) {
+          const quiet = await session(as, { hasUI: false });
+          await quiet.start(prompt);
+          expect(quiet.notices, as).toEqual([]);
+          expect(quiet.stderr(), as).toEqual([]);
+        }
     });
 
     it('delivery/dispatch-depth: a session escalates a short dispatch depth', async () => {
@@ -3213,8 +3171,12 @@ describe('omp tool definitions', () => {
 
       it("dumps a launched agent's turn: the prompt as every extension left it", async () => {
         const file = target();
-        const systemPrompt = await turn('main', harnessPrompt('main'), file);
+        const launched = await session('launched', { dump: file });
+        await launched.start(OMP_MAIN);
+        const systemPrompt = (await launched.turn(OMP_MAIN)) ?? [];
         expect(systemPrompt.length).toBeGreaterThan(1);
+        // The session's effective prompt, once every extension has changed it.
+        await launched.fire('turn_start', { type: 'turn_start' }, systemPrompt);
         expect(readFileSync(file, 'utf8')).toBe(systemPrompt.join(MARK));
       });
 

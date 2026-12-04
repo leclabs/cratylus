@@ -35,7 +35,6 @@ import { decisive } from '../factors/stance/decisive.js';
 import { firstPrinciples } from '../factors/stance/first-principles.js';
 import { greenField } from '../factors/stance/green-field.js';
 import { mece } from '../factors/stance/mece.js';
-import { simplicity } from '../factors/stance/simplicity.js';
 import { tailoring } from '../factors/stance/tailoring.js';
 import { trustButVerify } from '../factors/stance/trust-but-verify.js';
 
@@ -64,7 +63,6 @@ export const businessAnalystRole: RoleProfile = {
       greenField,
       tailoring,
       trustButVerify,
-      simplicity,
       mece,
     ],
     communicationStyle: [

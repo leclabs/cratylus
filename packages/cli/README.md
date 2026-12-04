@@ -115,9 +115,12 @@ reads the project installation; elsewhere it reads yours.
 A rule is stated with why it holds, and your agents follow it in every session of every project; a
 ruleset is a named set of rules offered together (`behaviour-driven-development`,
 `context-engineering`, `integration-branch`, `conventional-commits`, `commit-discipline`,
-`established-libraries`, `green-field`, `clean-cutover`). `behaviour-driven-development` adopts that practice by its
-name alone; `integration-branch` adopts the integration branch by its name alone; and `context-engineering`
-adopts ten principles of context engineering, each by its name.
+`established-libraries`, `green-field`, `clean-cutover`, `simple`, `coordination`, `workspace-hygiene`).
+`behaviour-driven-development` adopts that practice by its name alone; `integration-branch` adopts the
+integration branch by its name alone; `simple` and `workspace-hygiene` each adopt their concept by its
+name; `coordination` states single writer, a peer's question answered first and a dispatched agent's
+question going to the agent that dispatched it, one rule each; and `context-engineering` adopts ten
+principles of context engineering, each by its name.
 On a terminal, install offers each ruleset in turn: all its rules, rule by rule, or none, which is
 the default. `--rules <name,…>`
 settles it instead: a ruleset's name takes all its rules, a rule's name only that rule
