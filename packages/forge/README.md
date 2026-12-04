@@ -114,13 +114,15 @@ to drift. The definition opens the system prompt of a cratylus agent, launched o
 omp's own prompt follows it as omp builds it each turn, kept by concern: every capability omp's prompt
 makes the agent aware of stays and none of omp's persona or constraints on the agent does (what those
 constraints meant reaches the agent through cratylus's rules and its role). The classification follows
-omp's own structure, so it holds across omp releases, judged against omp 19.4.3: omp's head (but its
-rendering lines), its `Workflow`, `Delivery` and `Critical` sections, the `General`, `Exploration` and
-`Delegation` headings of `Tool Policy`, the critical element after the project context and, in a
-dispatched child, the `Role` section and the constraining lines of `Peers` and `Completion` are removed,
-and eighteen lines of capability text that carried a constraint are reworded. A section, heading or line
-the classification has not classified is kept as omp wrote it and named once, in one message at session
-start (on stderr where omp has no UI). Every turn carries the handover form of each agent that takes a
+omp's own structure, so it holds across omp releases, judged against omp 19.4.3, and it judges every
+line that release can render under any setting, so a user's settings never trigger a notice: omp's head
+(but its rendering lines), its `Workflow`, `Delivery` and `Critical` sections, the `General`,
+`Exploration` and `Delegation` headings of `Tool Policy`, the critical element after the project
+context and, in a dispatched child, the `Role` section and the constraining lines of `Peers` and
+`Completion` (in either of its branches) are removed, and the lines of capability text that carried a
+constraint are reworded. A block, section, heading, element or line the classification has not
+classified is kept as omp wrote it and named once, in one message at session start (on stderr where omp
+has no UI). Every turn carries the handover form of each agent that takes a
 typed one. The extension records nothing of a dispatch or its return.
 
 ## The harness adapter port

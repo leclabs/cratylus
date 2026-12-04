@@ -1197,31 +1197,35 @@ const SESSION_PLACEMENT: readonly string[] = [
  * omp's persona or constraints on the agent does: what those constraints meant reaches the
  * agent through cratylus's rules and its role. The classification is omp's own structure
  * ({@link OMP_PROMPT_CLASSIFICATION}, judged against omp {@link OMP_PROMPT_JUDGED_VERSION}),
- * so it holds across omp releases: in the template, its head (but the rendering lines), the
- * sections `⁂ Workflow`, `⁂ Delivery` and `⁂ Critical` and the headings `# General`,
- * `# Exploration` and `# Delegation` of `⁂ Tool Policy` go; in the project-context footer, the
- * critical element after the context; in a dispatched child's per-spawn block, the `⁂ Role`
- * section, whose body now opens the prompt, and the lines of `⁂ Coop`'s `# Peers` and of
- * `⁂ Completion` that constrain; and the lines of a capability's text that carried a
- * constraint are reworded. A rule applies only in its own place, so a context file, or a
- * `⁂ Context` of an assignment, quoting omp keeps what it quotes. What the classification has
- * not classified, a section, a heading of `⁂ Tool Policy` or `⁂ Coop`, or a line about a
- * reworded one, is kept as omp wrote it. The module ships the classification, not omp's
- * prompt, adds no counter-instruction and changes no omp setting. The prompt of a main session
- * launched as a cratylus agent, and of a dispatched child, is the definition, omp's prompt so
- * shaped, the orientation and the assignment forms. A main session launched as any other
- * declaration keeps omp's prompt whole, the declaration following the orientation, and so does
- * every other session. All of it is made in `before_agent_start`, so a rebuilt base prompt
- * never drops it.
+ * so it holds across omp releases, and judges every line the release can render under any
+ * setting, so a user's settings never trigger a notice. In the template, its head goes by
+ * heading (but the rendering lines under `# Engineering`), the sections `⁂ Workflow`,
+ * `⁂ Delivery` and `⁂ Critical` and the headings `# General`, `# Exploration` and
+ * `# Delegation` of `⁂ Tool Policy` go; an eval guidance block is known by its first line; in
+ * the project-context footer, each element after the context is read in turn and the critical
+ * one goes, and the append after them is kept as it is; in a dispatched child's per-spawn block,
+ * the `⁂ Role` section, whose body now opens the prompt, and the lines of `⁂ Coop`'s
+ * `# Peers` and of `⁂ Completion` (in its default and its `task.structured` branch) that
+ * constrain go; and the lines of a capability's text that carried a constraint are reworded,
+ * a line a setting renders differently kept as rendered. A rule applies only in its own place,
+ * so a context file, or a `⁂ Context` of an assignment, quoting omp keeps what it quotes. What
+ * the classification has not classified, a block, a section, a heading or an element, or a
+ * line about a reworded one that the release cannot render, is kept as omp wrote it. The module
+ * ships the classification, not omp's prompt, adds no counter-instruction and changes no omp
+ * setting. The prompt of a main session launched as a cratylus agent, and of a dispatched
+ * child, is the definition, omp's prompt so shaped, the orientation and the assignment forms. A
+ * main session launched as any other declaration keeps omp's prompt whole, the declaration
+ * following the orientation, and so does every other session. All of it is made in
+ * `before_agent_start`, so a rebuilt base prompt never drops it.
  *
  * WHAT IS UNCLASSIFIED IS NAMED once, at session start, by a cratylus agent's session, in one
- * message: each section, heading or line kept as omp wrote it that the classification has not
- * classified, each once, in prompt order, and the omp release the classification was judged
- * against. The names and the prompt come from one function, so they never disagree. A main
- * session says it through `ui.notify`, or on stderr as one line where omp has no UI
- * (`ctx.hasUI` false, as in print mode), whose `ui.notify` says nothing; a dispatched child
- * shares its process with the session that dispatched it, which owns stderr, so it says it
- * through `ui.notify` alone. Nothing is checked or said where omp binds no
+ * message: each block, section, heading, element or line kept as omp wrote it that the
+ * classification has not classified, each once, in prompt order, and the omp release the
+ * classification was judged against. The names and the prompt come from one function, so they
+ * never disagree. A main session says it through `ui.notify`, or on stderr as one line where
+ * omp has no UI (`ctx.hasUI` false, as in print mode), whose `ui.notify` says nothing; a
+ * dispatched child shares its process with the session that dispatched it, which owns stderr,
+ * so it says it through `ui.notify` alone. Nothing is checked or said where omp binds no
  * `ctx.getSystemPrompt` or holds no block, where nothing is unclassified, or in any session
  * that is not a cratylus agent's.
  *
