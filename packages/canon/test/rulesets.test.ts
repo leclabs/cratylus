@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import canon, { RULESETS } from '../src/index.js';
 
 describe('canon rulesets', () => {
-  it('offers the eight rulesets on the plugin, behaviour-driven-development first', () => {
+  it('offers the eleven rulesets on the plugin, behaviour-driven-development first', () => {
     expect(RULESETS.map((r) => r.name)).toEqual([
       'behaviour-driven-development',
       'context-engineering',
@@ -18,6 +18,9 @@ describe('canon rulesets', () => {
       'established-libraries',
       'green-field',
       'clean-cutover',
+      'simple',
+      'coordination',
+      'workspace-hygiene',
     ]);
     expect(canon.rulesets).toBe(RULESETS);
   });
