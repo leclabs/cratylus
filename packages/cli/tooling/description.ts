@@ -1,34 +1,38 @@
-// Writes the package's `description` from the command's purpose.
+// Checks the package's `description` against the command's purpose.
 //
 // design/decisions/orientation-is-the-commands-self-description.md governs it. The
 // `build` script runs it first, with node's type stripping, so this file holds erasable
 // syntax only: it reads `PURPOSE` from the built `@cratylus/runtime`, which `^build`
-// builds before this package's, and rewrites the manifest's `description` line when it
-// differs, so a hand edit is overwritten by the next build.
+// builds before this package's, and fails the build when the tracked manifest's
+// `description` is not it, naming the description to set; the build writes no tracked file.
 
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { PURPOSE } from '@cratylus/runtime';
 
-/** `manifest`'s source with its `description` set to `description`, the rest untouched.
- *  Throws when the manifest has no one-line `description`. */
-export function withDescription(manifest: string, description: string): string {
-  const line = /^(\s*"description": ).*(,)$/m;
-  if (!line.test(manifest))
-    throw new Error('package.json has no one-line "description"');
-  return manifest.replace(
-    line,
-    (_, head, tail) => `${head}${JSON.stringify(description)}${tail}`,
-  );
+/** Why `manifest`'s `description` is not `purpose`, with the fix; undefined when it is. */
+export function descriptionFault(
+  manifest: string,
+  purpose: string,
+): string | undefined {
+  const { description } = JSON.parse(manifest) as { description?: unknown };
+  if (description === purpose) return undefined;
+  return [
+    'packages/cli/package.json\'s "description" is not the purpose built from design/model/purpose.md.',
+    'Set it to:',
+    JSON.stringify(purpose),
+  ].join('\n');
 }
 
-/** The manifest this script writes. */
+/** The manifest this script checks. */
 export const MANIFEST = fileURLToPath(
   new URL('../package.json', import.meta.url),
 );
 
 if (import.meta.main) {
-  const before = readFileSync(MANIFEST, 'utf8');
-  const after = withDescription(before, PURPOSE);
-  if (after !== before) writeFileSync(MANIFEST, after);
+  const fault = descriptionFault(readFileSync(MANIFEST, 'utf8'), PURPOSE);
+  if (fault !== undefined) {
+    console.error(fault);
+    process.exitCode = 1;
+  }
 }

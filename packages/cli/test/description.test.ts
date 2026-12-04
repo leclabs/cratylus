@@ -1,33 +1,42 @@
-// The build script that writes the package's description from the command's purpose.
+// The build step that checks the package's description against the command's purpose.
 
+import { readFileSync } from 'node:fs';
+import { PURPOSE } from '@cratylus/runtime';
 import { describe, expect, it } from 'vitest';
-import { withDescription } from '../tooling/description.js';
+import { MANIFEST, descriptionFault } from '../tooling/description.js';
 
-const manifest = `{
-  "name": "cratylus",
-  "description": "old, with a \\"quote\\"",
-  "scripts": { "build": "tsup" }
-}
-`;
+const manifest = (description: string) =>
+  `${JSON.stringify({ name: 'cratylus', description }, null, 2)}\n`;
 
-describe('writing the description', () => {
-  it('replaces the description line and nothing else', () => {
-    expect(withDescription(manifest, 'Cratylus is for "x".')).toBe(`{
-  "name": "cratylus",
-  "description": "Cratylus is for \\"x\\".",
-  "scripts": { "build": "tsup" }
-}
-`);
+describe('checking the description', () => {
+  it('passes a manifest whose description is the purpose', () => {
+    expect(
+      descriptionFault(
+        manifest('Cratylus is for "x".'),
+        'Cratylus is for "x".',
+      ),
+    ).toBeUndefined();
   });
 
-  it('leaves a manifest already holding the description as it is', () => {
-    const written = withDescription(manifest, 'same');
-    expect(withDescription(written, 'same')).toBe(written);
+  it('fails an outdated description, naming the description to set', () => {
+    expect(descriptionFault(manifest('old'), 'Cratylus is for "x".')).toBe(
+      [
+        'packages/cli/package.json\'s "description" is not the purpose built from design/model/purpose.md.',
+        'Set it to:',
+        '"Cratylus is for \\"x\\"."',
+      ].join('\n'),
+    );
   });
 
-  it('throws on a manifest without a one-line description', () => {
-    expect(() => withDescription('{ "name": "cratylus" }\n', 'x')).toThrow(
-      'package.json has no one-line "description"',
+  it('fails a manifest without a description', () => {
+    expect(descriptionFault('{ "name": "cratylus" }\n', 'x')).toContain(
+      'Set it to:\n"x"',
+    );
+  });
+
+  it('holds for the tracked manifest', () => {
+    expect(descriptionFault(readFileSync(MANIFEST, 'utf8'), PURPOSE)).toBe(
+      undefined,
     );
   });
 });
