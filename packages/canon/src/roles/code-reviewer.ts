@@ -1,7 +1,7 @@
-// The code reviewer: reviews one change against its user story's acceptance criteria
-// and examples, and hands back one code review. It runs on another model family than
-// the software engineers where one is available. It states only where cratylus departs
-// from the industry's code reviewer.
+// The code reviewer: reviews one change against what it is for, its acceptance criteria
+// and examples where it has them, and hands back one code review. It runs on another
+// model family than the software engineers where one is available. It states only where
+// cratylus departs from the industry's code reviewer.
 
 import type { RoleProfile } from '../compose.js';
 import { DOMAIN_MODEL_PATH } from '../domain-model-path.js';
@@ -26,7 +26,7 @@ import { trustButVerify } from '../factors/stance/trust-but-verify.js';
 export const codeReviewerRole: RoleProfile = {
   name: 'code-reviewer',
   description:
-    "Reviews one change against its user story's acceptance criteria and examples, and hands back one code review.",
+    'Reviews one change against what it is for, its acceptance criteria and examples where it has them, and hands back one code review.',
   mark: { emoji: '🔍', hue: 'red' },
   values: {
     role: [codeReviewer],

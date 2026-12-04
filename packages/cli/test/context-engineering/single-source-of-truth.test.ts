@@ -9,6 +9,7 @@ const model = fileURLToPath(
 );
 
 const ruleBindings = [
+  ['behaviour-driven-development', 'behaviour-driven-development/user-story'],
   ['green-field', 'agent-design/green-field'],
   ...[
     'cratylic-context-design',

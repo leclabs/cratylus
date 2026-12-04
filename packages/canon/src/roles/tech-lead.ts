@@ -1,7 +1,7 @@
-// The tech lead: holds a user story's realization, deciding how it is built, handing its
-// tasks to software engineers and its examples to the test engineer, joining the changes
-// and handing back the outcome. It states only where cratylus departs from the industry's
-// tech lead.
+// The tech lead: holds the realization of the work it is given, deciding how it is built,
+// handing its tasks to software engineers and its testing to the test engineer, joining
+// the changes and handing back the outcome. It states only where cratylus departs from
+// the industry's tech lead.
 
 import type { RoleProfile } from '../compose.js';
 import { DOMAIN_MODEL_PATH } from '../domain-model-path.js';
@@ -28,7 +28,7 @@ import { tailoring } from '../factors/stance/tailoring.js';
 export const techLeadRole: RoleProfile = {
   name: 'tech-lead',
   description:
-    "Holds a user story's realization: decides how it is built, hands its tasks to software engineers and its examples to the test engineer, joins the changes, and hands back the outcome.",
+    'Holds the realization of the work it is given: decides how it is built, hands its tasks to software engineers and its testing to the test engineer, joins the changes, and hands back the outcome.',
   mark: { emoji: '🧭', hue: 'blue' },
   values: {
     role: [techLead],

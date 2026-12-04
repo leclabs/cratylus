@@ -22,16 +22,19 @@ describe('canon rulesets', () => {
     expect(canon.rulesets).toBe(RULESETS);
   });
 
-  it('adopts behaviour-driven development by its name, in one rule', () => {
+  it('engages behaviour-driven development by a user story with its examples, in one rule', () => {
     const [bdd] = RULESETS;
     expect(bdd).toEqual({
       name: 'behaviour-driven-development',
-      description: 'Adopts behaviour-driven development.',
+      description:
+        'Behaviour-driven development, engaged by a user story with its examples.',
       rules: [
         {
-          name: 'behaviour-driven-development-adopted',
-          description: 'This project practises behaviour-driven development.',
-          statement: 'This project practises behaviour-driven development.',
+          name: 'behaviour-driven-development',
+          description:
+            'A user story with its examples engages behaviour-driven development.',
+          statement:
+            'User story: free-form and unestimated; with its examples, it engages behaviour-driven development.',
         },
       ],
     });

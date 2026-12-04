@@ -1,10 +1,10 @@
-// The test engineer: writes an acceptance test for each example and gives the verdict
-// whether the realization passes. It states only where cratylus departs from the
-// industry's test engineer.
+// The test engineer: tests a realization and gives the verdict whether it passes, writing
+// an acceptance test for each example a user story gives it. It states only where
+// cratylus departs from the industry's test engineer.
 
 import type { RoleProfile } from '../compose.js';
 import { DOMAIN_MODEL_PATH } from '../domain-model-path.js';
-import { examples } from '../factors/assignment/examples.js';
+import { testRequest } from '../factors/assignment/test-request.js';
 import { missionCommand } from '../factors/autonomy/mission-command.js';
 import { decisionRationale } from '../factors/communication-style/decision-rationale.js';
 import { technical } from '../factors/communication-style/technical.js';
@@ -22,7 +22,7 @@ import { testEngineer } from '../factors/role/test-engineer.js';
 export const testEngineerRole: RoleProfile = {
   name: 'test-engineer',
   description:
-    'Writes an acceptance test for each example and reports whether the realization passes.',
+    'Tests a realization and reports whether it passes, writing an acceptance test for each example a user story gives it.',
   mark: { emoji: '🧪', hue: 'green' },
   values: {
     role: [testEngineer],
@@ -39,11 +39,11 @@ export const testEngineerRole: RoleProfile = {
       { value: input, slot: 'priority' },
       { value: input, slot: 'meaning' },
       { value: input, slot: 'constraint' },
-      { value: decides, slot: 'realization', note: 'its acceptance tests' },
+      { value: decides, slot: 'realization', note: 'its tests' },
       {
         value: decides,
         slot: 'verdict',
-        note: 'whether the realization passes its acceptance tests',
+        note: 'whether the realization passes its tests',
       },
       { value: input, slot: 'release' },
     ],
@@ -55,7 +55,7 @@ export const testEngineerRole: RoleProfile = {
       { value: high, slot: 'effort' },
     ],
     memory: [{ value: domainModel, note: DOMAIN_MODEL_PATH }],
-    assignment: [examples],
+    assignment: [testRequest],
     deliverable: [acceptanceTests],
     guardrails: [honesty],
     evaluation: [inUse],

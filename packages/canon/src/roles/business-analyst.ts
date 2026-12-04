@@ -1,7 +1,7 @@
 // The business analyst: holds the domain model, turning the product owner's intent into
-// concepts, user stories and examples, and confirming a realization means what was
-// intended; it decides meaning. It states only where cratylus departs from the industry's
-// business analyst.
+// concepts with their examples and the work that realizes them, answering meaning
+// questions, and confirming a realization means what was intended; it decides meaning.
+// It states only where cratylus departs from the industry's business analyst.
 
 import type { RoleProfile } from '../compose.js';
 import { DOMAIN_MODEL_PATH } from '../domain-model-path.js';
@@ -41,7 +41,7 @@ import { trustButVerify } from '../factors/stance/trust-but-verify.js';
 export const businessAnalystRole: RoleProfile = {
   name: 'business-analyst',
   description:
-    "Holds the domain model: turns the product owner's intent into concepts, user stories and examples, answers meaning questions, and confirms a realization means what was intended.",
+    "Holds the domain model: turns the product owner's intent into concepts with their examples and the work that realizes them, answers meaning questions, and confirms a realization means what was intended.",
   mark: { emoji: '📋', hue: 'white' },
   values: {
     role: [businessAnalyst],
