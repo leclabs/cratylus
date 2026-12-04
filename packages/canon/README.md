@@ -103,27 +103,29 @@ also named exports, for a plugin that composes agents of its own over these role
 
 An assignment and a deliverable are values of their factors, and each carries its contract as JSON
 Schema data (`src/contracts.ts`, exported as `ASSIGNMENT_CONTRACTS` and `DELIVERABLE_CONTRACTS` by
-the value's term). Composition copies the pair onto the agent as `contract`. Each handoff states
+the value's term). Composition copies them onto the agent as `contract`, the forms of every
+assignment value it lists as alternatives. Each handoff states
 what it must contain (`?` marks an optional field, `[≥1]` a list that may not be empty):
 
-| Role              | Assignment                                                                                                                  | Deliverable                                                                   |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| tech-lead         | user story `{story, slice, why, acceptanceCriteria[≥1], outOfScope, examples?, replaces?}`, or a task with no story (below) | outcome `{work, joined, criteria[≥1], meaningQuestions, followUps}`           |
-| software-engineer | task `{task, story?, goal, changes, done, replaces?}`                                                                       | change `{change, tests, verified}`                                            |
-| test-engineer     | test request `{realization, done}` for a realization with no story, or `{story, examples[≥1]}` for a user story's examples  | acceptance tests `{story?, tests: [{example?, test, seenFailing?, passes?}]}` |
-| code-reviewer     | review request `{change, story?, acceptanceCriteria?, examples?}`                                                           | code review `{verdict, findings, meaningQuestions}`                           |
+| Role              | Assignment                                                                                                                 | Deliverable                                                                   |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| tech-lead         | user story `{story, slice, why, acceptanceCriteria[≥1], outOfScope, examples?, replaces?}`, or task (below)                | outcome `{work, joined, criteria[≥1], meaningQuestions, followUps}`           |
+| software-engineer | task `{task, story?, goal, changes, done, replaces?}`                                                                      | change `{change, tests, verified}`                                            |
+| test-engineer     | test request `{realization, done}` for a realization with no story, or `{story, examples[≥1]}` for a user story's examples | acceptance tests `{story?, tests: [{example?, test, seenFailing?, passes?}]}` |
+| code-reviewer     | review request `{change, story?, acceptanceCriteria?, examples?}`                                                          | code review `{verdict, findings, meaningQuestions}`                           |
 
 An example is named `<context>/<concept>`, standing for all the examples of a concept file of
 `design/model/`, or `<context>/<concept>: <example name>` for one, such as
-`delivery/install: installs the industry roles`. The tech lead's and the test engineer's assignments
-take either of two forms, stated as alternatives (`anyOf`); each fits when it fits any one, a task
-with no story being the software engineer's task without `replaces`. A user story's form engages
+`delivery/install: installs the industry roles`. The tech lead's assignment lists the user story
+and the task, and the test engineer's test request takes two forms; each agent's forms are stated as
+alternatives (`anyOf`), an assignment fitting when it fits any one. A task serves a user story or,
+with no story, is a change that alters no meaning. A user story's form engages
 behaviour-driven development. The test engineer's acceptance tests name the user story and the
 example each binds only where it was given them. The tech lead's outcome names the work (its user
 story, its task, or a kebab-case name for the product owner's prose), says whether it was `merged`
 or `dropped`, and holds each criterion (a user story's acceptance criteria, a task's done, or what
-the prose asked for) with whether it holds and its evidence. A user story and a software engineer's
-task carry in `replaces` the concepts the story replaces, the business analyst's decision, each as
+the prose asked for) with whether it holds and its evidence. A user story and a task carry in
+`replaces` the concepts the story replaces, the business analyst's decision, each as
 `<context>/<concept>`: none of a replaced concept's meaning carries over, so its realization is
 deleted whole and built anew from its examples; every other concept the story touches has its
 realization changed in place. An acceptance test's `passes` is absent before the build. A code

@@ -46,7 +46,6 @@ const profileBindings = [
   [analysts, 'memory', 'design', 'user-experience'],
   [['tech-lead'], 'memory', 'design', 'architecture'],
   [['tech-lead'], 'memory', 'design', 'architecture-decision-record'],
-  [['tech-lead'], 'procedure', 'design', 'architecture-decision-record'],
 ] as const;
 
 // RAPID slot names are decision classes; only these carry model concepts.
