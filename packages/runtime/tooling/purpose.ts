@@ -12,13 +12,19 @@ import { fileURLToPath } from 'node:url';
 import { requireRepoRoot } from '@cratylus/tooling/repo-root';
 
 /** The purpose paragraph of `purpose.md`: the text under its `# ` heading, trimmed.
- *  Throws, naming `file`, on a record lacking the heading or the paragraph, or whose
+ *  Throws, naming `file`, on a record lacking the heading or the paragraph, holding
+ *  more than one paragraph (a blank line inside it, or a `#` heading line), or whose
  *  paragraph does not open with the product's name `Cratylus`. */
 export function readPurpose(text: string, file: string): string {
-  const match = /^# .+\r?\n+([\s\S]*)$/.exec(text);
-  const paragraph = (match?.[1] ?? '').trim();
+  const match = /^# .+\r?\n([\s\S]*)$/.exec(text);
+  if (match === null) throw new Error(`${file}: the record has no # heading`);
+  const paragraph = (match[1] ?? '').trim();
   if (paragraph === '')
-    throw new Error(`${file}: no # heading with a paragraph under it`);
+    throw new Error(`${file}: no paragraph under the # heading`);
+  if (/\r?\n\s*\r?\n/.test(paragraph) || /^#/m.test(paragraph))
+    throw new Error(
+      `${file}: the text under the # heading is not one paragraph`,
+    );
   if (!paragraph.startsWith('Cratylus'))
     throw new Error(`${file}: the purpose does not open with \`Cratylus\``);
   return paragraph;
