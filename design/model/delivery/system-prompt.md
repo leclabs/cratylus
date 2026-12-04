@@ -1,6 +1,6 @@
 # system prompt
 
-The one the installed harness builds each turn, opened by the agent's definition; the passages cratylus judged contrary to the persona or bloat removed, every other passage kept, a newer harness's included; a judged passage the installed harness no longer holds named at session start; dumped to a file the product owner names
+The one the harness builds each turn. A cratylus agent's, launched with --agent or dispatched, opens with the agent's definition and keeps, of the harness's own text, what makes the agent aware of the harness's capabilities: the harness's persona and its constraints on the agent are removed by section, a section cratylus has not classified is kept and named at session start, and a capability line cratylus judged is replaced by its affirmative wording while the harness's line is the one judged. Any other session's is the harness's whole. Dumped to a file the product owner names
 
 ## Examples
 
@@ -8,19 +8,55 @@ The one the installed harness builds each turn, opened by the agent's definition
 
 Given cratylus installed
 When an agent launches with --agent
-Then its system prompt is the agent's definition, then the harness's prompt without the passages cratylus removes
+Then its system prompt opens with the agent's definition
+And it holds the harness's capabilities, its tools, internal URLs and project context among them
+And it holds neither the harness's persona nor its constraints on the agent
 
 ### a dispatched agent's system prompt
 
 Given cratylus installed
 When an agent dispatches another
-Then the dispatched agent's system prompt is its definition, then the harness's prompt without the passages cratylus removes
+Then the dispatched agent's system prompt opens with its definition, and holds its assignment's context
+And it holds the harness's capabilities, how its result reaches the agent that dispatched it among them
+And it holds neither the harness's persona nor its constraints on the agent
+
+### another session keeps the harness's prompt whole
+
+Given cratylus installed
+When a session starts without --agent
+Then its system prompt is the harness's whole, its personality included
+
+### removes a constraint the harness rewords
+
+Given a harness release that rewords a line of a section cratylus removes
+When an agent launches with --agent
+Then its system prompt holds nothing of that section
 
 ### keeps what a newer harness adds
 
-Given a harness release whose prompt has a section cratylus has not judged
-When an agent launches
+Given a harness release whose prompt has a section cratylus has not classified
+When an agent launches with --agent
 Then its system prompt keeps that section
+And the session start names it
+
+### names an unclassified section without a UI
+
+Given a harness release whose prompt has a section cratylus has not classified
+When an agent launches with --agent in print mode
+Then standard error names that section
+
+### rewords a judged capability line
+
+Given a harness whose line on its find tool is the one cratylus judged
+When an agent launches with --agent
+Then its system prompt holds cratylus's affirmative wording of that line in its place
+
+### keeps a capability line the harness rewords
+
+Given a harness release whose line on its find tool differs from the one cratylus judged
+When an agent launches with --agent
+Then its system prompt holds the harness's line
+And the session start names it
 
 ### dumps the system prompt to a file
 
