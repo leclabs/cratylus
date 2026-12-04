@@ -20,6 +20,7 @@ import { domainModeling } from '../factors/expertise/domain-modeling.js';
 import { honesty } from '../factors/guardrails/honesty.js';
 import { domainModel } from '../factors/memory/domain-model.js';
 import { issueTracker } from '../factors/memory/issue-tracker.js';
+import { userExperience } from '../factors/memory/user-experience.js';
 import { frontier } from '../factors/model/frontier.js';
 import { high } from '../factors/model/high.js';
 import { conceptualIntegrity } from '../factors/objective/conceptual-integrity.js';
@@ -90,7 +91,11 @@ export const businessAnalystRole: RoleProfile = {
       { value: frontier, slot: 'tier' },
       { value: high, slot: 'effort' },
     ],
-    memory: [{ value: domainModel, note: DOMAIN_MODEL_PATH }, issueTracker],
+    memory: [
+      { value: domainModel, note: DOMAIN_MODEL_PATH },
+      userExperience,
+      issueTracker,
+    ],
     assignment: [intent],
     deliverable: [backbrief],
     guardrails: [honesty],
