@@ -1,6 +1,6 @@
 # system prompt
 
-The one the harness builds each turn. A cratylus agent's, launched with --agent or dispatched, opens with the agent's definition and keeps, of the harness's own text, what makes the agent aware of the harness's capabilities: the harness's persona and its constraints on the agent are removed by section, a section cratylus has not classified is kept and named at session start, and a capability line cratylus judged is replaced by its affirmative wording while the harness's line is the one judged. Any other session's is the harness's whole. Dumped to a file the product owner names
+The one the harness builds each turn. A cratylus agent's, launched with --agent or dispatched, opens with the agent's definition and keeps, of the harness's own text, what makes the agent aware of the harness's capabilities: the harness's persona and its constraints on the agent are removed by section, a part cratylus has not classified (a block, a section, a heading or an element) is kept and named at session start, and a capability line cratylus judged is replaced by its affirmative wording while the harness's line is the one judged. Cratylus judges one harness release, every line its prompt can render under any setting included; only what that release cannot render is named. Any other session's is the harness's whole. Dumped to a file the product owner names
 
 ## Examples
 
@@ -44,6 +44,12 @@ And the session start names it
 Given a harness release whose prompt has a section cratylus has not classified
 When an agent launches with --agent in print mode
 Then standard error names that section
+
+### names nothing a setting renders differently
+
+Given a harness setting under which the judged release renders a judged line differently
+When an agent launches with --agent
+Then the session start names nothing
 
 ### rewords a judged capability line
 
