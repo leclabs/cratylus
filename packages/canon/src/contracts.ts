@@ -10,8 +10,10 @@
 // Each handover states what it must contain, so one passed without a part shows
 // what is missing: its required fields are its contents. An array takes `[]` unless
 // it is marked `minItems: 1`. An assignment taking alternative forms states each
-// under `anyOf`, and fits when it fits any one. The business analyst's handovers are
-// the product owner's: free-text intent in, a backbrief out, neither carrying a contract.
+// under `anyOf`, and fits when it fits any one: a value with forms of its own, and a
+// role whose assignment lists several values, each value's forms. The business analyst's
+// handovers are the product owner's: free-text intent in, a backbrief out, neither
+// carrying a contract.
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { type JsonSchema, termOf } from '@cratylus/schema';
@@ -61,8 +63,8 @@ const meaningQuestions = said(
   'Each question whose answer would change a concept or an example, for the business analyst to settle; empty when there is none.',
 );
 
-// The story and the task, each a form of its own: the tech lead takes either, a
-// software engineer a task carrying the concepts its story replaces.
+// The story and the task, each a form of its own and one value's: the tech lead takes
+// either, a software engineer the task.
 const replaces = (whose: string): JsonSchema =>
   said(
     texts,
@@ -105,27 +107,21 @@ const taskFields: Record<string, JsonSchema> = {
   changes: said(text, 'What the task changes.'),
   done: said(text, 'What done means for the task.'),
 };
-const taskForm = record(taskFields, ['story']);
 
 const assignments: readonly (readonly [Assignment, JsonSchema])[] = [
   [
     userStory,
-    {
-      anyOf: [
-        said(storyForm, 'A user story, engaging behaviour-driven development.'),
-        said(
-          taskForm,
-          'A task with no story: a change that alters no meaning.',
-        ),
-      ],
-    },
+    said(storyForm, 'A user story, engaging behaviour-driven development.'),
   ],
   [
     task,
-    record({ ...taskFields, replaces: replaces("the task's story") }, [
-      'story',
-      'replaces',
-    ]),
+    said(
+      record({ ...taskFields, replaces: replaces("the task's story") }, [
+        'story',
+        'replaces',
+      ]),
+      'A task, serving a user story or, with no story, a change that alters no meaning.',
+    ),
   ],
   [
     reviewRequest,

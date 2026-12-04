@@ -184,7 +184,7 @@ export const MANIFEST = {
   // Interface
   assignment: {
     group: 'Interface',
-    arity: 'scalar',
+    arity: 'set',
     repertoire: 'curated',
     level: 'firm',
     projection: 'text',

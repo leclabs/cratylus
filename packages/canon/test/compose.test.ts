@@ -128,11 +128,15 @@ describe('typed handoffs', () => {
     });
     expect(
       techLead.contract?.assignment?.anyOf?.map((form) => form.required),
-      'the tech lead takes a story, or a task with no story',
+      'the tech lead takes a story or a task',
     ).toEqual([
       ['story', 'slice', 'why', 'acceptanceCriteria', 'outOfScope'],
       ['task', 'goal', 'changes', 'done'],
     ]);
+    expect(
+      techLead.assignment.map((e) => termOf(e.value)),
+      'its definition lists each form it takes',
+    ).toEqual(['user-story', 'task']);
     expect(required('softwareEngineer')).toEqual({
       assignment: ['task', 'goal', 'changes', 'done'],
       deliverable: ['change', 'tests', 'verified'],
@@ -161,7 +165,7 @@ describe('typed handoffs', () => {
       );
     const [story, task] = techLead.contract?.assignment?.anyOf ?? [];
     expect(optional(story)).toEqual(['examples', 'replaces']);
-    expect(optional(task)).toEqual(['story']);
+    expect(optional(task)).toEqual(['story', 'replaces']);
     expect(optional(softwareEngineer.contract?.assignment)).toEqual([
       'story',
       'replaces',
@@ -232,6 +236,23 @@ describe('every agent', () => {
         agent.procedure.map((e) => termOf(e.value)),
         name,
       ).not.toContain('behaviour-driven-development');
+  });
+
+  it('states each concept in one factor', () => {
+    for (const [name, agent] of Object.entries(agents)) {
+      const factorsOf = new Map<string, string[]>();
+      for (const [field, entries] of Object.entries(agent))
+        if (Array.isArray(entries))
+          for (const e of entries as { value?: unknown }[])
+            if (e !== null && typeof e === 'object' && 'value' in e) {
+              const term = termOf(e.value as never);
+              const fields = factorsOf.get(term) ?? [];
+              if (!fields.includes(field)) fields.push(field);
+              factorsOf.set(term, fields);
+            }
+      for (const [term, fields] of factorsOf)
+        expect(fields, `${name}'s ${term}`).toHaveLength(1);
+    }
   });
 
   it('speaks no retired term in its description, values, notes or slot glosses', () => {

@@ -176,12 +176,15 @@ function agentOf(
     const entry = (vector[field] ?? []).find((e) => e.slot === slot);
     return entry ? termOf(entry.value) : '';
   };
-  const [assignment] = terms('assignment');
+  // Every form of every assignment value, any one of which fits where there are several.
+  const forms = terms('assignment').flatMap((term) => {
+    const schema = ASSIGNMENT_CONTRACTS[term];
+    return schema === undefined ? [] : (schema.anyOf ?? [schema]);
+  });
+  const assignment = forms.length > 1 ? { anyOf: forms } : forms[0];
   const [deliverable] = terms('deliverable');
   const contract = {
-    ...(assignment && ASSIGNMENT_CONTRACTS[assignment]
-      ? { assignment: ASSIGNMENT_CONTRACTS[assignment] }
-      : {}),
+    ...(assignment === undefined ? {} : { assignment }),
     ...(deliverable && DELIVERABLE_CONTRACTS[deliverable]
       ? { deliverable: DELIVERABLE_CONTRACTS[deliverable] }
       : {}),

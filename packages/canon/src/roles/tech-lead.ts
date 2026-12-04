@@ -5,6 +5,7 @@
 
 import type { RoleProfile } from '../compose.js';
 import { DOMAIN_MODEL_PATH } from '../domain-model-path.js';
+import { task } from '../factors/assignment/task.js';
 import { userStory } from '../factors/assignment/user-story.js';
 import { missionCommand } from '../factors/autonomy/mission-command.js';
 import { decisionRationale } from '../factors/communication-style/decision-rationale.js';
@@ -14,13 +15,12 @@ import { input } from '../factors/decision-rights/input.js';
 import { outcome } from '../factors/deliverable/outcome.js';
 import { inUse } from '../factors/evaluation/in-use.js';
 import { honesty } from '../factors/guardrails/honesty.js';
-import { architectureDecisionRecord as architectureDecisionRecords } from '../factors/memory/architecture-decision-record.js';
+import { architectureDecisionRecord } from '../factors/memory/architecture-decision-record.js';
 import { architecture } from '../factors/memory/architecture.js';
 import { domainModel } from '../factors/memory/domain-model.js';
 import { frontier } from '../factors/model/frontier.js';
 import { high } from '../factors/model/high.js';
 import { satisfice } from '../factors/objective/satisfice.js';
-import { architectureDecisionRecord } from '../factors/procedure/architecture-decision-record.js';
 import { orchestratorWorkers } from '../factors/procedure/orchestrator-workers.js';
 import { shipShowAsk } from '../factors/procedure/ship-show-ask.js';
 import { techLead } from '../factors/role/tech-lead.js';
@@ -36,7 +36,7 @@ export const techLeadRole: RoleProfile = {
     role: [techLead],
     objective: [{ value: satisfice, slot: 'stopping-rule' }],
     expertise: [],
-    procedure: [orchestratorWorkers, shipShowAsk, architectureDecisionRecord],
+    procedure: [orchestratorWorkers, shipShowAsk],
     stance: [decisive, tailoring],
     communicationStyle: [
       { value: technical, slot: 'register' },
@@ -61,9 +61,9 @@ export const techLeadRole: RoleProfile = {
     memory: [
       { value: domainModel, note: DOMAIN_MODEL_PATH },
       architecture,
-      architectureDecisionRecords,
+      architectureDecisionRecord,
     ],
-    assignment: [userStory],
+    assignment: [userStory, task],
     deliverable: [outcome],
     guardrails: [honesty],
     evaluation: [inUse],
