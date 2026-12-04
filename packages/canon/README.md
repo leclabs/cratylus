@@ -39,13 +39,15 @@ are [`@cratylus/schema`](../schema/README.md)'s.
 
 ## The agents
 
-The plugin carries eight agents: the industry roles of behaviour-driven development, each a generic
-holder of its role, and three personas over the business analyst. An install places every one. Each
-role is invoked by its industry name and defined by what it receives and what it hands back, never by
-steps. Its profile states only cratylus's departures from the industry's role, each by its Cratylic
-name, as the context-engineering ruleset's Cratylic context design and maxim of quantity hold. The
-practice itself, behaviour-driven development, is adopted by the project's conventions (the offered
-`behaviour-driven-development` ruleset), not by the agents. The departures follow the domain
+The plugin carries eight agents: the industry roles, each a generic holder of its role working in
+whatever practice its work calls for, and three personas over the business analyst. An install
+places every one. Each role is invoked by its industry name and defined by what it receives and what
+it hands back, never by steps. Its profile states only cratylus's departures from the industry's
+role, each by its Cratylic name, as the context-engineering ruleset's Cratylic context design and
+maxim of quantity hold. The product owner's prose is every agent's default assignment; a typed
+assignment form engages a practice, a user story with its examples engaging behaviour-driven
+development, which the offered `behaviour-driven-development` ruleset states and no agent or
+convention presumes. The departures follow the domain
 model's records: decision rights as one RAPID letter per decision class, autonomy as mission
 command, reach open by default and narrowed where harm is observed (writing the domain model,
 the `write-domain-model` action scope, is the business analyst's alone), the domain model as every
@@ -53,16 +55,17 @@ reader's memory, a user story free-form and unestimated, sign-off and tailoring 
 them.
 
 - **business-analyst** — holds the domain model, `design/model/`: turns the product owner's intent
-  into concepts, user stories and examples, answers meaning questions, and confirms a realization
-  means what was intended; decides meaning only, and backbriefs the product owner.
-- **tech-lead** — holds a user story's realization: decides how it is built, hands its tasks to
-  software engineers and its examples to the test engineer, joins the changes as the story's risk
-  calls for (Ship, Show or Ask), and hands back the outcome.
+  into concepts with their examples and the work that realizes them, answers meaning questions, and
+  confirms a realization means what was intended; decides meaning only, and backbriefs the product
+  owner.
+- **tech-lead** — holds the realization of the work it is given: decides how it is built, hands its
+  tasks to software engineers and its testing to the test engineer, joins the changes as the work's
+  risk calls for (Ship, Show or Ask), and hands back the outcome.
 - **software-engineer** — realizes one task and hands back one change.
-- **test-engineer** — writes an acceptance test for each example and gives the verdict whether
-  the realization passes.
-- **code-reviewer** — reviews one change against its user story's acceptance criteria and examples,
-  and hands back one code review.
+- **test-engineer** — tests a realization and reports whether it passes, writing an acceptance test
+  for each example a user story gives it.
+- **code-reviewer** — reviews one change against what it is for, its acceptance criteria and
+  examples where it has them, and hands back one code review.
 
 The test engineer and the code reviewer run on another model family than the software engineers
 where one is available. A role profile (`src/roles/<role>.ts`) states a value for every factor, an
@@ -103,31 +106,32 @@ Schema data (`src/contracts.ts`, exported as `ASSIGNMENT_CONTRACTS` and `DELIVER
 the value's term). Composition copies the pair onto the agent as `contract`. Each handoff states
 what it must contain (`?` marks an optional field, `[≥1]` a list that may not be empty):
 
-| Role              | Assignment                                                                                                                  | Deliverable                                                                |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| tech-lead         | user story `{story, slice, why, acceptanceCriteria[≥1], outOfScope, examples?, replaces?}`, or a task with no story (below) | outcome `{story, joined, criteria[≥1], meaningQuestions, followUps}`       |
-| software-engineer | task `{task, story?, goal, changes, done, replaces?}`                                                                       | change `{change, tests, verified}`                                         |
-| test-engineer     | examples `{story, examples[≥1]}`                                                                                            | acceptance tests `{story, tests: [{example, test, seenFailing, passes?}]}` |
-| code-reviewer     | review request `{change, story?, acceptanceCriteria?, examples?}`                                                           | code review `{verdict, findings, meaningQuestions}`                        |
+| Role              | Assignment                                                                                                                  | Deliverable                                                                   |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| tech-lead         | user story `{story, slice, why, acceptanceCriteria[≥1], outOfScope, examples?, replaces?}`, or a task with no story (below) | outcome `{work, joined, criteria[≥1], meaningQuestions, followUps}`           |
+| software-engineer | task `{task, story?, goal, changes, done, replaces?}`                                                                       | change `{change, tests, verified}`                                            |
+| test-engineer     | test request `{realization, done}` for a realization with no story, or `{story, examples[≥1]}` for a user story's examples  | acceptance tests `{story?, tests: [{example?, test, seenFailing?, passes?}]}` |
+| code-reviewer     | review request `{change, story?, acceptanceCriteria?, examples?}`                                                           | code review `{verdict, findings, meaningQuestions}`                           |
 
 An example is named `<context>/<concept>`, standing for all the examples of a concept file of
 `design/model/`, or `<context>/<concept>: <example name>` for one, such as
-`delivery/install: installs the industry roles`. The tech lead's assignment takes either form,
-stated as alternatives (`anyOf`); it fits when it fits any one, a task with no story being the
-software engineer's task without `replaces`. Its outcome names the user story, or
-for a task with no story the task, says whether the work was `merged` or `dropped`, and holds each
-acceptance criterion (or, for a task, what done means) with whether it holds and its evidence. A
-user story and a software engineer's task carry in `replaces` the concepts the story replaces, the
-business analyst's decision, each as `<context>/<concept>`: none of a replaced concept's meaning
-carries over, so its realization is deleted whole and built anew from its examples; every other
-concept the story touches has its realization changed in place. An
-acceptance test's `passes` is absent before the build. A code review's `verdict` is `approve` or
-`changes`, approving only where each concept the change touches has exactly one realization after
-it. The business analyst's handoffs are the product owner's — free-text intent in, a backbrief
-out — so it carries no contract. An agent
-harness binds the deliverable as its own output schema and
-shows every session, each turn, the assignment form of each agent that takes one: one fenced
-`assignment` JSON block in the dispatch text.
+`delivery/install: installs the industry roles`. The tech lead's and the test engineer's assignments
+take either of two forms, stated as alternatives (`anyOf`); each fits when it fits any one, a task
+with no story being the software engineer's task without `replaces`. A user story's form engages
+behaviour-driven development. The test engineer's acceptance tests name the user story and the
+example each binds only where it was given them. The tech lead's outcome names the work (its user
+story, its task, or a kebab-case name for the product owner's prose), says whether it was `merged`
+or `dropped`, and holds each criterion (a user story's acceptance criteria, a task's done, or what
+the prose asked for) with whether it holds and its evidence. A user story and a software engineer's
+task carry in `replaces` the concepts the story replaces, the business analyst's decision, each as
+`<context>/<concept>`: none of a replaced concept's meaning carries over, so its realization is
+deleted whole and built anew from its examples; every other concept the story touches has its
+realization changed in place. An acceptance test's `passes` is absent before the build. A code
+review's `verdict` is `approve` or `changes`, approving only where each concept the change touches
+has exactly one realization after it. The business analyst's handoffs are the product owner's —
+free-text intent in, a backbrief out — so it carries no contract. An agent harness binds the
+deliverable as its own output schema and shows every session, each turn, the assignment form of each
+agent that takes one: one fenced `assignment` JSON block in the dispatch text.
 
 ## Evaluation and persona drift
 

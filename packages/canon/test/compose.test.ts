@@ -119,7 +119,7 @@ describe('typed handoffs', () => {
     expect(required('techLead')).toEqual({
       assignment: undefined,
       deliverable: [
-        'story',
+        'work',
         'joined',
         'criteria',
         'meaningQuestions',
@@ -142,9 +142,16 @@ describe('typed handoffs', () => {
       deliverable: ['verdict', 'findings', 'meaningQuestions'],
     });
     expect(required('testEngineer')).toEqual({
-      assignment: ['story', 'examples'],
-      deliverable: ['story', 'tests'],
+      assignment: undefined,
+      deliverable: ['tests'],
     });
+    expect(
+      testEngineer.contract?.assignment?.anyOf?.map((form) => form.required),
+      'the test engineer takes a realization to test, or a user story with its examples',
+    ).toEqual([
+      ['realization', 'done'],
+      ['story', 'examples'],
+    ]);
   });
 
   it("states each handover's optional parts as properties it does not require", () => {
@@ -165,8 +172,12 @@ describe('typed handoffs', () => {
       'examples',
     ]);
     expect(
+      optional(testEngineer.contract?.deliverable),
+      'the story is optional',
+    ).toEqual(['story']);
+    expect(
       optional(testEngineer.contract?.deliverable?.properties?.tests?.items),
-    ).toEqual(['passes']);
+    ).toEqual(['example', 'seenFailing', 'passes']);
   });
 
   it("gives the business analyst, whose handovers are the product owner's, no contract", () => {

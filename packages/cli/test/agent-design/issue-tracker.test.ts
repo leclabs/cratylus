@@ -8,7 +8,7 @@ afterEach(() => {
   h = undefined;
 });
 
-it("behaviour-driven-development/issue-tracker: the business analyst remembers in the project's issue tracker", () => {
+it("agent-design/issue-tracker: the business analyst remembers in the project's issue tracker", () => {
   h = host();
   success(h.install);
   expect(memoryOf(h, 'business-analyst')).toEqual(

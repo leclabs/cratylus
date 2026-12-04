@@ -26,7 +26,7 @@ export const story = {
   examples: ['film-production/approval'],
 };
 export const outcome = {
-  story: 'film',
+  work: 'film',
   joined: 'merged',
   criteria: [
     {

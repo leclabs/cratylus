@@ -9,7 +9,8 @@ const model = fileURLToPath(
 );
 
 const ruleBindings = [
-  ['green-field', 'behaviour-driven-development/green-field'],
+  ['behaviour-driven-development', 'behaviour-driven-development/user-story'],
+  ['green-field', 'agent-design/green-field'],
   ...[
     'cratylic-context-design',
     'maxim-of-quantity',
@@ -31,16 +32,11 @@ const analysts = ['business-analyst', 'kino', 'mav', 'nico'] as const;
 const profileBindings = [
   [analysts, 'procedure', 'context-engineering', 'cratylic-context-design'],
   [analysts, 'stance', 'context-engineering', 'cratylism'],
-  [analysts, 'stance', 'behaviour-driven-development', 'green-field'],
-  [
-    [...analysts, 'tech-lead'],
-    'stance',
-    'behaviour-driven-development',
-    'tailoring',
-  ],
+  [analysts, 'stance', 'agent-design', 'green-field'],
+  [[...analysts, 'tech-lead'], 'stance', 'agent-design', 'tailoring'],
   [['tech-lead'], 'assignment', 'behaviour-driven-development', 'user-story'],
-  [analysts, 'deliverable', 'behaviour-driven-development', 'backbrief'],
-  [analysts, 'memory', 'behaviour-driven-development', 'issue-tracker'],
+  [analysts, 'deliverable', 'agent-design', 'backbrief'],
+  [analysts, 'memory', 'agent-design', 'issue-tracker'],
   [
     [...analysts, 'code-reviewer', 'tech-lead', 'test-engineer'],
     'memory',

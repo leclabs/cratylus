@@ -35,9 +35,10 @@ it('context-engineering/practice: a practice is adopted by its name', () => {
   const practices = [
     {
       ruleset: 'behaviour-driven-development',
-      rule: 'behaviour-driven-development-adopted',
-      description: 'This project practises behaviour-driven development.',
-      body: 'This project practises behaviour-driven development.',
+      rule: 'behaviour-driven-development',
+      description:
+        'A user story with its examples engages behaviour-driven development.',
+      body: 'User story: free-form and unestimated; with its examples, it engages behaviour-driven development.',
     },
     {
       ruleset: 'integration-branch',

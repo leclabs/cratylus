@@ -1662,7 +1662,7 @@ describe('omp tool definitions', () => {
         'Realize the story.',
       );
     const TECH_LEAD_FORM = [
-      '- tech-lead: give its assignment in the task text as one fenced code block with info string `assignment` holding one JSON object:',
+      '- tech-lead: one fenced code block with info string `assignment` holding one JSON object:',
       '  ```assignment',
       '  {"story": …, "examples": …, "decisions": …}',
       '  ```',
@@ -1676,7 +1676,7 @@ describe('omp tool definitions', () => {
         TECH_LEAD(),
         declare({ name: 'pilot', description: 'd' }, 'Fly.'),
       ];
-      const forms = `# Assignment forms\n\nGive a dispatch of these agents its assignment in its task text so:\n\n${TECH_LEAD_FORM}`;
+      const forms = `# Assignment forms\n\nThe product owner's prose is every agent's default assignment. A dispatch engages an agent's practice by giving its assignment in its task text in one of its forms:\n\n${TECH_LEAD_FORM}`;
       for (const [flag, kind] of [
         [undefined, 'main'],
         ['pilot', 'main'],
@@ -1876,7 +1876,7 @@ describe('omp tool definitions', () => {
       [...COOP, '', ...completion].join('\n');
 
     const ORIENT = 'What it is for.\nHow it starts.\nWhy it works.';
-    const FORMS = `# Assignment forms\n\nGive a dispatch of these agents its assignment in its task text so:\n\n${TECH_LEAD_FORM}`;
+    const FORMS = `# Assignment forms\n\nThe product owner's prose is every agent's default assignment. A dispatch engages an agent's practice by giving its assignment in its task text in one of its forms:\n\n${TECH_LEAD_FORM}`;
     const DEFINITION = `You are the agent cartographer: Charts the estuary.\n\n${BRIEF}`;
     /** A cratylus agent: a declaration whose file lies in the installation's `agents/`. */
     const installed = (root: string, name = 'cartographer') =>
@@ -2417,9 +2417,9 @@ describe('omp tool definitions', () => {
         [
           '# Assignment forms',
           '',
-          'Give a dispatch of these agents its assignment in its task text so:',
+          "The product owner's prose is every agent's default assignment. A dispatch engages an agent's practice by giving its assignment in its task text in one of its forms:",
           '',
-          '- software-engineer: give its assignment in the task text as one fenced code block with info string `assignment` holding one JSON object:',
+          '- software-engineer: one fenced code block with info string `assignment` holding one JSON object:',
           '  ```assignment',
           '  {"task": …, "realizedBy": …}',
           '  ```',

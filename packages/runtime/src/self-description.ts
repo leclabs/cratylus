@@ -9,9 +9,10 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { CLI_BIN } from './bin-name.js';
+import { PURPOSE_PARAGRAPH } from './purpose.generated.js';
 
-/** What the command is for: the domain model's purpose, `design/model/purpose.md`'s paragraph with the command's name for the product's. */
-export const PURPOSE = `${CLI_BIN} installs a team of AI agents in industry roles, with its rules and capabilities, into the agent harness its product owner already uses. The team holds the product owner's meaning in a living domain model, and realizes it by behaviour-driven development. Every text an agent reads, from ${CLI_BIN} or from the team, is context one agent writes for another, by Cratylic context design.`;
+/** What the command is for: the domain model's purpose, `design/model/purpose.md`'s paragraph, composed when the runtime is built, with the command's name for the product's. */
+export const PURPOSE = PURPOSE_PARAGRAPH.replace(/^Cratylus/, CLI_BIN);
 
 /** How using it starts. */
 export const START = `To start, the product owner launches the business analyst with \`omp --agent business-analyst\` and says what he wants: it holds the domain model and hands the work to the other agents ${CLI_BIN} installed, so he writes none of his own.`;

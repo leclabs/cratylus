@@ -1,5 +1,5 @@
 # behaviour-driven development
 
-**Subject:** the team's workflow: one product owner and AI agents practising behaviour-driven development, recorded where cratylus departs from it
+**Subject:** behaviour-driven development as one product owner and AI agents practise it, engaged by a user story with its examples, recorded where cratylus departs from it
 
-**Relation:** its roles are agents of agent design
+**Relation:** a practice agent design's roles take part in, each through its assignment form
