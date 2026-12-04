@@ -1,6 +1,6 @@
 # user experience
 
-How the product looks and behaves, each part named by the domain model's terms, in design/ux; the business analyst's
+How the product looks and behaves, in design/ux, each part named by the domain model's terms and pointed at by the examples that act on it; the business analyst's
 
 ## Examples
 
