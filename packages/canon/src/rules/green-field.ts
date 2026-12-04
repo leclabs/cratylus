@@ -9,7 +9,7 @@ export const greenField: Ruleset = {
     {
       name: 'green-field',
       description: 'Adopts green-field.',
-      statement: statementOf('behaviour-driven-development/green-field'),
+      statement: statementOf('agent-design/green-field'),
       why: 'What exists is history; read as a constraint, it carries its accidents into new work.',
     },
   ],
