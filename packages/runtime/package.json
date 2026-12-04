@@ -34,18 +34,20 @@
   },
   "files": ["dist"],
   "scripts": {
-    "build": "tsup",
-    "typecheck": "tsc --noEmit",
-    "typecheck:test": "tsc -p tsconfig.test.json",
-    "test": "vitest run",
+    "build": "pnpm run purpose && tsup",
+    "typecheck": "pnpm run purpose && tsc --noEmit",
+    "typecheck:test": "pnpm run purpose && tsc -p tsconfig.test.json",
+    "test": "pnpm run purpose && vitest run",
     "clean": "rm -rf dist",
-    "dev": "tsup --watch",
+    "purpose": "node tooling/purpose.ts",
+    "dev": "pnpm run purpose && tsup --watch",
     "prepack": "pnpm run build"
   },
   "dependencies": {
     "commander": "catalog:"
   },
   "devDependencies": {
+    "@cratylus/tooling": "workspace:*",
     "@types/node": "catalog:",
     "tsup": "catalog:",
     "tsx": "^4.19.0",

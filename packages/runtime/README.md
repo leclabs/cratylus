@@ -5,8 +5,8 @@ The **mechanism** concern of [cratylus](../../README.md) — the per-host runtim
 `runtime` is the generic platform the capabilities run on, plus the model check, which holds the
 domain model to its acceptance tests.
 
-It **depends on nothing** in this system — zero `@cratylus/*` dependencies — and knows no agent harness and
-no canon. It ships with the agent and runs on the host.
+It **depends on nothing** in this system — zero `@cratylus/*` dependencies at run time; its build uses
+the private `@cratylus/tooling` — and knows no agent harness and no canon. It ships with the agent and runs on the host.
 
 The commands a consumer
 types, with their flags, are [the `cratylus` README](../cli/README.md)'s; this README is for whoever
@@ -105,6 +105,15 @@ installation.
 the installation's `package.json` by the cratylus that projected it, the version of the command,
 which the program holding the commands hands in (`capabilityCommands({ version })`), and the
 installation's scope and root. It chooses between no builds.
+
+## The purpose
+
+`PURPOSE` is the paragraph of the domain model's `design/model/purpose.md` with `CLI_BIN` for its
+leading `Cratylus`. The runtime's build composes it: `tooling/purpose.ts` writes the paragraph to
+`src/purpose.generated.ts` (git-ignored) before `build`, `dev`, `typecheck`, `typecheck:test` and
+`test`, so the published package carries the text and needs no `design/` at run time. The
+`cratylus` package's `description` is written from the built `PURPOSE` by its build, so neither is
+edited by hand; see `design/decisions/orientation-is-the-commands-self-description.md`.
 
 ## The bin name
 

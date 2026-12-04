@@ -1,0 +1,14 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    // The checks compile the purpose taken from the domain model's `purpose.md`, so a
+    // change to it invalidates their cached results.
+    "typecheck": {
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/design/model/purpose.md"]
+    },
+    "typecheck:test": {
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/design/model/purpose.md"]
+    }
+  }
+}
