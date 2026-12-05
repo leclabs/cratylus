@@ -1,5 +1,18 @@
 # @cratylus/canon
 
+## 0.30.0
+
+### Minor Changes
+
+- fd569fb: Roles are independent of practice: a user story with its examples engages behaviour-driven development, whose rule is renamed `behaviour-driven-development`, the test engineer takes a `test-request` of a realization with no story or of a story's examples, and the tech lead's outcome reports its `work`, any work, where it reported a `story`.
+- 17071da: A project's design homes reach the agents holding them: the business analyst's memory names the user experience (`design/ux`) beside the domain model, and the tech lead's names the architecture (`design/architecture`) and the architecture decision records (`design/decisions`), each value's text taken from its record under design; the tech lead's architecture-decision-record procedure takes that record's text too. The domain model's record moves to design, its key `design/domain-model`.
+- 3bcf9eb: Install offers the rulesets `simple`, `coordination` (single writer, a peer's question first, a dispatched agent's question to its dispatcher) and `workspace-hygiene`, each stating its concept by its name; simplicity leaves the business analyst's stance, the rule `simple` being its one home; the software engineer's procedure lists test-impact-analysis.
+- aa0dc5c: The tech lead states each concept once and lists every form it takes: `architecture-decision-record` is its memory alone, no longer also its procedure, and its assignment lists the `user-story` and the `task`. The assignment factor holds a set of values, and an agent's assignment contract offers every form of every value it lists as alternatives; the task's form, the software engineer's, is the tech lead's too.
+
+### Patch Changes
+
+- 07ffe4b: Backbrief, issue tracker, green-field and tailoring take their text from their records under agent design.
+
 ## 0.29.0
 
 ### Minor Changes
