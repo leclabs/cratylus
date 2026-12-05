@@ -1,5 +1,11 @@
 # @cratylus/runtime
 
+## 0.22.2
+
+### Patch Changes
+
+- 06116fd: The command's purpose, and the package's description, are the paragraph of the domain model's purpose, composed when built.
+
 ## 0.22.1
 
 ### Patch Changes
