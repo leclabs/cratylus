@@ -9,9 +9,12 @@ import { cleanCutover } from './rules/clean-cutover.js';
 import { commitDiscipline } from './rules/commit-discipline.js';
 import { contextEngineering } from './rules/context-engineering.js';
 import { conventionalCommits } from './rules/conventional-commits.js';
+import { coordination } from './rules/coordination.js';
 import { establishedLibraries } from './rules/established-libraries.js';
 import { greenField } from './rules/green-field.js';
 import { integrationBranch } from './rules/integration-branch.js';
+import { simple } from './rules/simple.js';
+import { workspaceHygiene } from './rules/workspace-hygiene.js';
 
 export const RULESETS: readonly Ruleset[] = [
   behaviourDrivenDevelopment,
@@ -22,4 +25,7 @@ export const RULESETS: readonly Ruleset[] = [
   establishedLibraries,
   greenField,
   cleanCutover,
+  simple,
+  coordination,
+  workspaceHygiene,
 ];

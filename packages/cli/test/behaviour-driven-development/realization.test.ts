@@ -103,9 +103,10 @@ it('behaviour-driven-development/realization: the replaced concepts reach the ta
     new RegExp(`(?:^|\\n)(- ${role}:[\\s\\S]*?)(?=\\n- |$)`).exec(forms)?.[1];
   const leadForm = formOf('tech-lead');
   expect(leadForm, 'the tech lead has an assignment form').toBeDefined();
-  const userStory = /\n {2}1\. A user story\.([\s\S]*?)(?=\n {2}2\. |$)/.exec(
-    leadForm!,
-  )?.[1];
+  const userStory =
+    /\n {2}1\. A user story, engaging behaviour-driven development\.([\s\S]*?)(?=\n {2}2\. |$)/.exec(
+      leadForm!,
+    )?.[1];
   expect(userStory, "the tech lead's form offers a user story").toBeDefined();
   expect(userStory).toMatch(
     /^ {4}- `replaces` \(list of strings, may be empty, optional\): [^\n]*`<context>\/<concept>`/m,

@@ -112,7 +112,7 @@ export const MANIFEST = {
       {
         name: 'meaning',
         precisingDefinition:
-          'concepts, user stories and examples, and accepting a realization',
+          "what the work means: concepts with their examples, a user story's included, and accepting a realization",
         optional: true,
       },
       {
@@ -123,13 +123,13 @@ export const MANIFEST = {
       {
         name: 'realization',
         precisingDefinition:
-          'how the work is built, its acceptance tests included, and joined',
+          'how the work is built, its tests included, and joined',
         optional: true,
       },
       {
         name: 'verdict',
         precisingDefinition:
-          "whether a realization passes its acceptance tests, and whether a change's code review approves it",
+          "whether a realization passes its tests, and whether a change's code review approves it",
         optional: true,
       },
       { name: 'release', optional: true },
@@ -184,7 +184,7 @@ export const MANIFEST = {
   // Interface
   assignment: {
     group: 'Interface',
-    arity: 'scalar',
+    arity: 'set',
     repertoire: 'curated',
     level: 'firm',
     projection: 'text',

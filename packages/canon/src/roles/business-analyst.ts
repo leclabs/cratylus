@@ -1,7 +1,7 @@
 // The business analyst: holds the domain model, turning the product owner's intent into
-// concepts, user stories and examples, and confirming a realization means what was
-// intended; it decides meaning. It states only where cratylus departs from the industry's
-// business analyst.
+// concepts with their examples and the work that realizes them, answering meaning
+// questions, and confirming a realization means what was intended; it decides meaning.
+// It states only where cratylus departs from the industry's business analyst.
 
 import type { RoleProfile } from '../compose.js';
 import { DOMAIN_MODEL_PATH } from '../domain-model-path.js';
@@ -20,6 +20,7 @@ import { domainModeling } from '../factors/expertise/domain-modeling.js';
 import { honesty } from '../factors/guardrails/honesty.js';
 import { domainModel } from '../factors/memory/domain-model.js';
 import { issueTracker } from '../factors/memory/issue-tracker.js';
+import { userExperience } from '../factors/memory/user-experience.js';
 import { frontier } from '../factors/model/frontier.js';
 import { high } from '../factors/model/high.js';
 import { conceptualIntegrity } from '../factors/objective/conceptual-integrity.js';
@@ -34,14 +35,13 @@ import { decisive } from '../factors/stance/decisive.js';
 import { firstPrinciples } from '../factors/stance/first-principles.js';
 import { greenField } from '../factors/stance/green-field.js';
 import { mece } from '../factors/stance/mece.js';
-import { simplicity } from '../factors/stance/simplicity.js';
 import { tailoring } from '../factors/stance/tailoring.js';
 import { trustButVerify } from '../factors/stance/trust-but-verify.js';
 
 export const businessAnalystRole: RoleProfile = {
   name: 'business-analyst',
   description:
-    "Holds the domain model: turns the product owner's intent into concepts, user stories and examples, answers meaning questions, and confirms a realization means what was intended.",
+    "Holds the domain model: turns the product owner's intent into concepts with their examples and the work that realizes them, answers meaning questions, and confirms a realization means what was intended.",
   mark: { emoji: '📋', hue: 'white' },
   values: {
     role: [businessAnalyst],
@@ -63,7 +63,6 @@ export const businessAnalystRole: RoleProfile = {
       greenField,
       tailoring,
       trustButVerify,
-      simplicity,
       mece,
     ],
     communicationStyle: [
@@ -90,7 +89,11 @@ export const businessAnalystRole: RoleProfile = {
       { value: frontier, slot: 'tier' },
       { value: high, slot: 'effort' },
     ],
-    memory: [{ value: domainModel, note: DOMAIN_MODEL_PATH }, issueTracker],
+    memory: [
+      { value: domainModel, note: DOMAIN_MODEL_PATH },
+      userExperience,
+      issueTracker,
+    ],
     assignment: [intent],
     deliverable: [backbrief],
     guardrails: [honesty],

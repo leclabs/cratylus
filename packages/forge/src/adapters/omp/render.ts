@@ -9,9 +9,9 @@
 // whole projection of an agent, and BOTH ways of reaching it read it through omp's own
 // discovery — dispatched as a subagent, omp runs it itself; started as a MAIN session
 // by `omp --agent <name>`, the cratylus extension ({@link ompCapabilityExtensions})
-// resolves the same declaration and opens the session's prompt with it
-// (design/decisions/agent-launch-through-the-extension.md,
-// design/decisions/omp-prompt-is-changed-by-removal.md).
+// resolves the same declaration and opens the session's prompt with it, omp's own prompt
+// following it, kept by concern (design/decisions/agent-launch-through-the-extension.md,
+// design/decisions/omp-prompt-is-kept-by-concern.md).
 // One declaration, nothing outside the harness wrapping it, nothing to drift.
 //
 // IDENTITY IS NOT THE PROFILE. omp's own `--profile <name>` silos AUTH, MCP,
@@ -83,6 +83,12 @@ import {
   canonicalToOmp,
   ompBindingOf,
 } from './events.js';
+import {
+  OMP_CHILD_ROLE_SECTION,
+  OMP_PROMPT_CLASSIFICATION,
+  OMP_PROMPT_JUDGED_VERSION,
+  OMP_PROMPT_SHAPING_SOURCE,
+} from './system-prompt.js';
 
 /** The task-agent discovery dir of an omp extension package (and of a project's
  *  `.omp/`): `agents/`. */
@@ -1117,151 +1123,6 @@ const SESSION_PLACEMENT: readonly string[] = [
 
 // ── Capability interface and agent launch → extensions/<bin>.ts ──────────────
 
-// ── The persona opens the system prompt ──────────────────────────────────────
-
-/** The omp release whose system prompt {@link OMP_PROMPT_REMOVALS} were judged against. */
-const OMP_PROMPT_JUDGED_VERSION = '19.1.0';
-
-/** The banner that begins the per-spawn block of a dispatched child's prompt: its
- *  `⁂ Role` section holds the declaration's body. */
-const CHILD_ROLE_BANNER = '⁂ Role';
-
-/** Where in omp's prompt a passage lives: `template` the first block; `footer` the block
- *  holding `</project-context>`; `completion` the `⁂ Completion` section of a dispatched
- *  child's per-spawn block, the last block that begins `⁂ Role`. */
-type OmpPromptBlock = 'template' | 'footer' | 'completion';
-
-/** A passage of omp's prompt that cratylus removes from the prompt of its own agents:
- *  judged contrary to the persona or bloat. */
-interface OmpPromptRemoval {
-  /** What the passage is, as a warning names it. */
-  readonly passage: string;
-  /** The block the removal applies in, and only there. */
-  readonly block: OmpPromptBlock;
-  /** The source of a regular expression, built with the flag `m`: its first match in
-   *  the block is the passage with the whitespace that goes with it. */
-  readonly pattern: string;
-  /** Text of the same block that must be held for the passage to be expected: a
-   *  passage omp renders in one form of the block only. */
-  readonly beside?: string;
-}
-
-const literal = (text: string): string =>
-  text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-/** A line, with its newline. */
-const lineOf = (text: string): string => `^${literal(text)}$\\n?`;
-/** A sentence, with the spaces after it on its line, or, at the end of its line, those before. */
-const sentenceOf = (text: string): string =>
-  `[ \\t]+${literal(text)}$|${literal(text)}[ \\t]*`;
-/** A `⁂` section, from its banner line to the next `⁂` line or the block's end, with the blank
- *  lines before it. */
-const sectionOf = (banner: string): string =>
-  `\\n*^⁂ ${banner}$[\\s\\S]*?(?=\\n*^⁂ |\\n*(?![\\s\\S]))`;
-
-/** The `⁂ Role` section of a dispatched child's per-spawn block, cut where the definition
- *  now opens the prompt. */
-const OMP_CHILD_ROLE_SECTION = `^${literal(CHILD_ROLE_BANNER)}$[\\s\\S]*?(?=^⁂ |(?![\\s\\S]))`;
-
-/** The `⁂ Completion` section of a dispatched child's per-spawn block, the last one it holds:
- *  the one place its removals apply, so a `⁂ Context` or `⁂ Plan` quoting a passage, or the
- *  heading itself, keeps it. */
-const OMP_COMPLETION_SECTION =
-  '^⁂ Completion$(?![\\s\\S]*^⁂ Completion$)[\\s\\S]*?(?=^⁂ |(?![\\s\\S]))';
-
-/**
- * The passages cratylus removes from the prompt of its agents, judged against
- * {@link OMP_PROMPT_JUDGED_VERSION}: omp's identity line, its `# Engineering` heading and three lines of engineering
- * practice, the sections `⁂ Workflow`, `⁂ Delivery` and `⁂ Critical`, the critical
- * element after the project context, and, in a dispatched child's `⁂ Completion`, the
- * sentences that push it to keep going. What a section says of how a result is handed
- * back stays. The one home of the table: the emitted module carries it as JSON.
- */
-const OMP_PROMPT_REMOVALS: readonly OmpPromptRemoval[] = [
-  {
-    passage: 'the identity line',
-    block: 'template',
-    pattern: `^${literal("You are omp's trusted coding assistant.")}$\\n*`,
-  },
-  {
-    passage: 'the Engineering heading',
-    block: 'template',
-    pattern: lineOf('# Engineering'),
-  },
-  {
-    passage: 'the engineering line on maintainability',
-    block: 'template',
-    pattern: lineOf(
-      '- Correctness, then six-month maintainability. Delete dead weight; prefer boring design to needless abstraction.',
-    ),
-  },
-  {
-    passage: 'the engineering line on compiled code',
-    block: 'template',
-    pattern: lineOf(
-      '- Compiled code: NEVER avoidable allocation, copying, computation.',
-    ),
-  },
-  {
-    passage: 'the engineering line on unexpected repo changes',
-    block: 'template',
-    pattern: lineOf(
-      "- Unexpected repo changes are the user's; adapt. User-reported errors, failures, observations are ground truth; NEVER rerun checks to confirm them.",
-    ),
-  },
-  {
-    passage: 'the Workflow section',
-    block: 'template',
-    pattern: sectionOf('Workflow'),
-  },
-  {
-    passage: 'the Delivery section',
-    block: 'template',
-    pattern: sectionOf('Delivery'),
-  },
-  {
-    passage: 'the Critical section',
-    block: 'template',
-    pattern: sectionOf('Critical'),
-  },
-  {
-    passage: 'the critical element after the project context',
-    block: 'footer',
-    pattern: '(?<=</project-context>)\\s*<critical>[\\s\\S]*?</critical>',
-  },
-  {
-    passage: 'the completion sentence to keep going while work remains',
-    block: 'completion',
-    pattern: sentenceOf(
-      'While work remains, you MUST continue with another tool call — investigate, edit.',
-    ),
-  },
-  {
-    passage: 'the completion sentence against ending on a plan',
-    block: 'completion',
-    pattern: sentenceOf(
-      'NEVER end on a plan, a promise of further work, or a question.',
-    ),
-    beside: 'A reply without a tool call ends the run',
-  },
-  {
-    passage: 'the completion sentence that giving up is a last resort',
-    block: 'completion',
-    pattern: sentenceOf('Giving up is a last resort.'),
-  },
-  {
-    passage: 'the completion line against giving up',
-    block: 'completion',
-    pattern: lineOf(
-      'You NEVER give up due to uncertainty, missing information obtainable via tools or repo context, or needing a design decision you can derive yourself.',
-    ),
-  },
-  {
-    passage: 'the completion line to keep going until the ticket is closed',
-    block: 'completion',
-    pattern: `\\n*^${literal('You MUST keep going until this ticket is closed. This matters.')}$`,
-  },
-];
-
 /**
  * The CRATYLUS module: ONE omp extension, at the SESSION scope, which omp loads in
  * any plain session, offering every capability that explains itself as one tool,
@@ -1325,31 +1186,48 @@ const OMP_PROMPT_REMOVALS: readonly OmpPromptRemoval[] = [
  * `parseArgs`, win over the declaration's — each for its own setting — and the
  * declaration's body is carried either way.
  *
- * THE PERSONA OPENS THE PROMPT (design/decisions/omp-prompt-is-changed-by-removal.md). A
+ * THE PROMPT IS KEPT BY CONCERN (design/decisions/omp-prompt-is-kept-by-concern.md). A
  * cratylus agent is a declaration omp's discovery finds in this installation's `agents/`
  * directory, compared by real path; omp's bundled declarations and a user's own are not.
  * Every turn of a main session launched as a cratylus agent, and of a child dispatched as
  * one, starts from the prompt omp builds that turn, its blocks as `before_agent_start`
- * hands them over, a newer omp's included, and changes it by removal alone: the
- * definition (the agent's name and description in a sentence, then its body, never the raw
- * front matter) opens it, the passages cratylus judged contrary to the persona or bloat
- * ({@link OMP_PROMPT_REMOVALS}, judged against omp {@link OMP_PROMPT_JUDGED_VERSION}) are
- * removed, and every other section stays. A removal applies only in its own place (the
- * template, the project-context footer, the `⁂ Completion` section of a child's per-spawn
- * block, the last block that begins `⁂ Role`), so a context file, or a `⁂ Context` of an
- * assignment, quoting a passage keeps it; a child's per-spawn `⁂ Role` section, whose body now opens
- * the prompt, is cut. The module ships no copy of omp's prompt, adds no counter-instruction
- * and changes no omp setting. The prompt of a main session launched as a cratylus agent, and
- * of a dispatched child, is the definition, omp's prompt so changed, the orientation and the
- * assignment forms. A main session launched as any other declaration keeps omp's prompt whole,
- * the declaration following the orientation, and so does every other session. All of
- * it is made in `before_agent_start`, so a rebuilt base prompt never drops it.
+ * hands them over, a newer omp's included. The definition (the agent's name and description
+ * in a sentence, then its body, never the raw front matter) opens it, and omp's blocks follow
+ * shaped so that every capability omp's prompt makes the agent aware of stays and none of
+ * omp's persona or constraints on the agent does: what those constraints meant reaches the
+ * agent through cratylus's rules and its role. The classification is omp's own structure
+ * ({@link OMP_PROMPT_CLASSIFICATION}, judged against omp {@link OMP_PROMPT_JUDGED_VERSION}),
+ * so it holds across omp releases, and judges every line the release can render under any
+ * setting, so a user's settings never trigger a notice. In the template, its head goes by
+ * heading (but the rendering lines under `# Engineering`), the sections `⁂ Workflow`,
+ * `⁂ Delivery` and `⁂ Critical` and the headings `# General`, `# Exploration` and
+ * `# Delegation` of `⁂ Tool Policy` go; an eval guidance block is known by its first line; in
+ * the project-context footer, each element after the context is read in turn and the critical
+ * one goes, and the append after them is kept as it is; in a dispatched child's per-spawn block,
+ * the `⁂ Role` section, whose body now opens the prompt, and the lines of `⁂ Coop`'s
+ * `# Peers` and of `⁂ Completion` (in its default and its `task.structured` branch) that
+ * constrain go; and the lines of a capability's text that carried a constraint are reworded,
+ * a line a setting renders differently kept as rendered. A rule applies only in its own place,
+ * so a context file, or a `⁂ Context` of an assignment, quoting omp keeps what it quotes. What
+ * the classification has not classified, a block, a section, a heading or an element, or a
+ * line about a reworded one that the release cannot render, is kept as omp wrote it. The module
+ * ships the classification, not omp's prompt, adds no counter-instruction and changes no omp
+ * setting. The prompt of a main session launched as a cratylus agent, and of a dispatched
+ * child, is the definition, omp's prompt so shaped, the orientation and the assignment forms. A
+ * main session launched as any other declaration keeps omp's prompt whole, the declaration
+ * following the orientation, and so does every other session. All of it is made in
+ * `before_agent_start`, so a rebuilt base prompt never drops it.
  *
- * A PASSAGE OMP'S PROMPT NO LONGER HOLDS is said once, at session start, in one warning
- * naming each one and the omp release the removals were judged against; the rest of the
- * prompt is kept as omp builds it, and nothing fails. A main session checks the template
- * and footer removals, a dispatched child all of them, and neither checks nor says anything
- * where omp binds no `ctx.getSystemPrompt`.
+ * WHAT IS UNCLASSIFIED IS NAMED once, at session start, by a cratylus agent's session, in one
+ * message: each block, section, heading, element or line kept as omp wrote it that the
+ * classification has not classified, each once, in prompt order, and the omp release the
+ * classification was judged against. The names and the prompt come from one function, so they
+ * never disagree. A main session says it through `ui.notify`, or on stderr as one line where
+ * omp has no UI (`ctx.hasUI` false, as in print mode), whose `ui.notify` says nothing; a
+ * dispatched child shares its process with the session that dispatched it, which owns stderr,
+ * so it says it through `ui.notify` alone. Nothing is checked or said where omp binds no
+ * `ctx.getSystemPrompt` or holds no block, where nothing is unclassified, or in any session
+ * that is not a cratylus agent's.
  *
  * The status line reads `<mark> <name>`, or `<name>`
  * without a mark (where the host hid extension status, install lists omp's `status`
@@ -1423,10 +1301,10 @@ export function ompCapabilityExtensions(
         "// omp's own dispatch drops is held as declared: `read-summarize: true` (on).",
         '//',
         `// The session of a ${CLI_BIN} agent, launched or dispatched, opens its prompt with the`,
-        "// agent's definition, then omp's own prompt as omp builds it each turn, minus the passages",
-        "// judged contrary to the persona or bloat; every other section is kept, a newer omp's",
-        "// included. Nothing of omp's prompt is shipped here: it is changed at run time, by removal",
-        "// alone, and a passage omp's prompt no longer holds is warned once at session start.",
+        "// agent's definition, then omp's own prompt as omp builds it each turn, kept by concern:",
+        '// every capability it makes the agent aware of, none of its persona or constraints on the',
+        "// agent, selected by omp's own structure, so a newer omp's prompt is classified too. What is",
+        '// not classified is kept as omp wrote it and named once at session start.',
         '//',
         '// Nothing here describes a capability: its name, purpose and verbs are the',
         "// installed command's own explanation, so a newer installed package changes the tools in",
@@ -1505,18 +1383,10 @@ export function ompCapabilityExtensions(
         '  verbs: Verb[];',
         '}',
         '',
-        `// The persona opens the prompt of a ${CLI_BIN} agent's session; omp's own prompt is changed by`,
-        '// removal alone. A removal applies only in its own place of the prompt.',
-        'type PromptBlock = "template" | "footer" | "completion";',
-        'interface Removal {',
-        '  passage: string;',
-        '  block: PromptBlock;',
-        '  pattern: string;',
-        '  beside?: string;',
-        '}',
-        `const REMOVALS: readonly Removal[] = ${JSON.stringify(OMP_PROMPT_REMOVALS)};`,
+        `// omp's prompt is kept by concern in a ${CLI_BIN} agent's session, as omp's own structure`,
+        '// classifies it.',
+        `const CLASSIFICATION: Classification = ${JSON.stringify(OMP_PROMPT_CLASSIFICATION)};`,
         `const CHILD_ROLE_SECTION = ${JSON.stringify(OMP_CHILD_ROLE_SECTION)};`,
-        `const COMPLETION_SECTION = ${JSON.stringify(OMP_COMPLETION_SECTION)};`,
         `const PROMPT_JUDGED = ${JSON.stringify(OMP_PROMPT_JUDGED_VERSION)};`,
         `const AGENTS_DIR = ${JSON.stringify(OMP_AGENT_DEF_DIR)};`,
         "// The team's dispatch depth, and the harness's setting that limits it (its key path in the",
@@ -1738,7 +1608,7 @@ export function ompCapabilityExtensions(
         '    ...fieldLines(s, indent),',
         '  ];',
         '  const alternatives = (schema as { anyOf?: readonly Form[] }).anyOf ?? [];',
-        '  const head = `- ${agent}: give its assignment in the task text as one fenced code block with info string \\`assignment\\` holding one JSON object`;',
+        '  const head = `- ${agent}: one fenced code block with info string \\`assignment\\` holding one JSON object`;',
         '  if (alternatives.length === 0) return [`${head}:`, ...lines(schema as Form, "  ")].join("\\n");',
         '  return [',
         '    `${head}, in any one of these forms:`,',
@@ -1767,40 +1637,23 @@ export function ompCapabilityExtensions(
         '  }',
         '}',
         '',
-        '// The per-spawn block of a dispatched child: the last block whose first line is its role',
-        '// banner, whatever another extension appended after it.',
-        'function perSpawn(blocks: readonly string[]): number {',
-        `  const banner = ${JSON.stringify(CHILD_ROLE_BANNER)};`,
-        '  return blocks.findLastIndex((block) => block === banner || block.startsWith(`${banner}\\n`));',
-        '}',
+        ...OMP_PROMPT_SHAPING_SOURCE,
         '',
-        "// The block of omp's prompt each role names: the template is the first; the footer the one",
-        '// holding the project context; the per-spawn block of a dispatched child. A completion removal',
-        "// is confined to that block's own `⁂ Completion` section, its last one.",
-        'function holders(blocks: readonly string[], child: boolean): Record<PromptBlock, number | undefined> {',
-        '  const footer = blocks.findIndex((block) => block.includes("</project-context>"));',
-        '  const role = perSpawn(blocks);',
-        '  return {',
-        '    template: blocks.length === 0 ? undefined : 0,',
-        '    footer: footer < 0 ? undefined : footer,',
-        '    completion: child && role >= 0 ? role : undefined,',
-        '  };',
-        '}',
-        '',
-        "// The prompt omp built with each removal made in its own place; a child's per-spawn `⁂ Role`",
-        '// section, whose body now opens the prompt, is cut too.',
-        'function removed(blocks: readonly string[], child: boolean): string[] {',
-        '  const at = holders(blocks, child);',
-        '  return blocks.map((block, i) => {',
-        '    let text = block;',
-        '    for (const removal of REMOVALS)',
-        '      if (removal.block !== "completion" && at[removal.block] === i) text = text.replace(new RegExp(removal.pattern, "m"), "");',
-        '    if (at.completion !== i) return text;',
-        '    text = text.replace(new RegExp(COMPLETION_SECTION, "m"), (section) =>',
-        '      REMOVALS.reduce((kept, removal) => (removal.block === "completion" ? kept.replace(new RegExp(removal.pattern, "m"), "") : kept), section),',
-        '    );',
-        '    return text.replace(new RegExp(CHILD_ROLE_SECTION, "m"), "");',
-        '  });',
+        '// The declaration a dispatched child runs. omp hands an extension its name lowercased, so',
+        '// where two declarations share it in different cases, the one is taken whose body is the',
+        "// whole of the child's `⁂ Role` section as omp rendered it, else the one named exactly.",
+        'function dispatchedOf(session: Session, blocks: readonly string[], agents: readonly AgentDefinition[]): AgentDefinition | undefined {',
+        '  const named = session.agent?.name;',
+        '  if (session.agent?.kind !== "sub" || named === undefined) return undefined;',
+        '  const candidates = agents.filter((a) => a.name.toLowerCase() === named.toLowerCase());',
+        '  const role = blocks[perSpawn(blocks)]',
+        '    ?.match(new RegExp(CHILD_ROLE_SECTION, "m"))?.[0]',
+        '    .replace(/^.*\\n?/, "")',
+        '    .trim();',
+        '  return candidates.length === 1',
+        '    ? candidates[0]',
+        '    : (candidates.find((a) => role !== undefined && a.systemPrompt.trim() === role) ??',
+        '      candidates.find((a) => a.name === named));',
         '}',
         '',
         "// A SHORT DISPATCH DEPTH, said once at session start by the main session: the setting's value in",
@@ -1819,29 +1672,6 @@ export function ompCapabilityExtensions(
         "  // omp's notify says nothing where it has no UI (print mode): stderr then, as one line.",
         '  if (session.hasUI === false) process.stderr.write(`${message}\\n`);',
         '  else session.ui.notify(message, "warning");',
-        '}',
-        '',
-        '// DRIFT, said once at session start: each removal that applies to the session whose passage',
-        "// omp's prompt no longer holds. Nothing is checked or said where omp binds no prompt.",
-        'function warnDrift(session: Session): void {',
-        '  const kind = session.agent?.kind;',
-        '  const blocks = session.getSystemPrompt?.();',
-        '  if ((kind !== "main" && kind !== "sub") || !Array.isArray(blocks) || blocks.length === 0) return;',
-        '  const child = kind === "sub";',
-        '  const at = holders(blocks, child);',
-        '  const gone = REMOVALS.filter((removal) => {',
-        '    if (removal.block === "completion" && !child) return false;',
-        '    const index = at[removal.block];',
-        '    const block = index === undefined ? undefined : blocks[index];',
-        '    const place = removal.block === "completion" ? block?.match(new RegExp(COMPLETION_SECTION, "m"))?.[0] : block;',
-        '    if (removal.beside !== undefined && place?.includes(removal.beside) !== true) return false;',
-        '    return place === undefined || !new RegExp(removal.pattern, "m").test(place);',
-        '  }).map((removal) => removal.passage);',
-        '  if (gone.length === 0) return;',
-        '  session.ui.notify(',
-        '    `${COMMAND}: omp\'s system prompt no longer holds ${gone.join("; ")}. ${COMMAND} removes these passages from its agents\' prompts, as judged against omp ${PROMPT_JUDGED}, and keeps the rest as omp builds it.`,',
-        '    "warning",',
-        '  );',
         '}',
         '',
         "// What the session's runtime settings layer holds at `path`, so a launch puts back exactly that.",
@@ -2009,15 +1839,33 @@ export function ompCapabilityExtensions(
         '    ctx.ui.setStatus(AGENT_STATUS, found.mark === undefined ? name : `${found.mark} ${name}`);',
         '    launched = found;',
         '  }',
+        `  // WHAT IS UNCLASSIFIED, named once at session start by a ${CLI_BIN} agent's session, the main`,
+        '  // session launched as one or a child dispatched as one: one message, from the shaping the',
+        '  // prompt is made by. A main session says it on stderr where omp has no UI (print mode), whose',
+        '  // notify says nothing; a child shares its process with the session that dispatched it, which',
+        '  // owns stderr, so it says it through notify alone.',
+        '  async function nameKept(session: Session): Promise<void> {',
+        '    const kind = session.agent?.kind;',
+        '    const blocks = session.getSystemPrompt?.();',
+        '    if ((kind !== "main" && kind !== "sub") || !Array.isArray(blocks) || blocks.length === 0) return;',
+        '    const declaration =',
+        '      kind === "main" ? launched?.declaration : dispatchedOf(session, blocks, (await discoverAgents(session.cwd)).agents);',
+        '    if (declaration === undefined || !isCratylusAgent(declaration)) return;',
+        '    const { names } = shapePrompt(blocks, kind === "sub");',
+        '    if (names.length === 0) return;',
+        '    const message = `${COMMAND}: omp\'s system prompt holds what ${COMMAND} has not classified, kept as omp wrote it: ${names.join("; ")}. ${COMMAND}\'s classification is judged against omp ${PROMPT_JUDGED}.`;',
+        '    if (kind === "main" && session.hasUI === false) process.stderr.write(`${message}\\n`);',
+        '    else session.ui.notify(message, "warning");',
+        '  }',
         '  pi.on("session_start", async (_event, ctx) => {',
         '    await warnSkew(ctx as unknown as Session);',
         '    await launch(ctx as unknown as Session, true);',
-        '    warnDrift(ctx as unknown as Session);',
+        '    await nameKept(ctx as unknown as Session);',
         '    warnDepth(ctx as unknown as Session);',
         '  });',
         '  pi.on("session_switch", (_event, ctx) => launch(ctx as unknown as Session, false));',
         `  // Every turn's prompt: a ${CLI_BIN} agent's session opens with its definition, then omp's own`,
-        "  // prompt with the judged passages removed, then the reached command's orientation, then the",
+        "  // prompt kept by concern, then the reached command's orientation, then the",
         "  // assignment forms. Any other launch keeps omp's prompt whole, the orientation, then its",
         '  // declaration. Every session, launched or not, main or',
         "  // dispatched, carries the command's orientation and the assignment form of each agent that",
@@ -2030,32 +1878,18 @@ export function ompCapabilityExtensions(
         '    const oriented = orientation === undefined ? [] : [orientation];',
         '    const formed = forms === undefined ? [] : [forms];',
         '    const kind = session.agent?.kind;',
-        '    // The declaration a dispatched child runs. omp hands an extension its name lowercased, so',
-        '    // where two declarations share it in different cases, the one is taken whose body is the',
-        "    // whole of the child's `⁂ Role` section as omp rendered it, else the one named exactly.",
-        '    const named = session.agent?.name;',
-        '    const candidates =',
-        '      kind === "sub" && named !== undefined ? agents.filter((a) => a.name.toLowerCase() === named.toLowerCase()) : [];',
-        '    const role = event.systemPrompt[perSpawn(event.systemPrompt)]',
-        '      ?.match(new RegExp(CHILD_ROLE_SECTION, "m"))?.[0]',
-        '      .replace(/^.*\\n?/, "")',
-        '      .trim();',
-        '    const dispatched =',
-        '      candidates.length === 1',
-        '        ? candidates[0]',
-        '        : (candidates.find((a) => role !== undefined && a.systemPrompt.trim() === role) ??',
-        '          candidates.find((a) => a.name === named));',
+        '    const dispatched = dispatchedOf(session, event.systemPrompt, agents);',
         '    if (kind === "main" && now !== undefined && isCratylusAgent(now.declaration))',
         '      return {',
         '        systemPrompt: [',
         '          instructions(now.declaration),',
-        '          ...removed(event.systemPrompt, false),',
+        '          ...shapePrompt(event.systemPrompt, false).blocks,',
         '          ...oriented,',
         '          ...formed,',
         '        ],',
         '      };',
         '    if (dispatched !== undefined && isCratylusAgent(dispatched))',
-        '      return { systemPrompt: [instructions(dispatched), ...removed(event.systemPrompt, true), ...oriented, ...formed] };',
+        '      return { systemPrompt: [instructions(dispatched), ...shapePrompt(event.systemPrompt, true).blocks, ...oriented, ...formed] };',
         '    if (now === undefined || kind !== "main")',
         '      return oriented.length + formed.length === 0',
         '        ? undefined',
@@ -2105,7 +1939,7 @@ export function ompCapabilityExtensions(
         '    });',
         '    return forms.length === 0',
         '      ? undefined',
-        '      : ["# Assignment forms", "", "Give a dispatch of these agents its assignment in its task text so:", "", ...forms].join("\\n");',
+        '      : ["# Assignment forms", "", "The product owner\'s prose is every agent\'s default assignment. A dispatch engages an agent\'s practice by giving its assignment in its task text in one of its forms:", "", ...forms].join("\\n");',
         '  }',
         '',
         '  // Each capability as its installed command explains it, asked once, at load, and offered',

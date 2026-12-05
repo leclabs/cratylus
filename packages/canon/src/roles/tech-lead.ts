@@ -1,10 +1,11 @@
-// The tech lead: holds a user story's realization, deciding how it is built, handing its
-// tasks to software engineers and its examples to the test engineer, joining the changes
-// and handing back the outcome. It states only where cratylus departs from the industry's
-// tech lead.
+// The tech lead: holds the realization of the work it is given, deciding how it is built,
+// handing its tasks to software engineers and its testing to the test engineer, joining
+// the changes and handing back the outcome. It states only where cratylus departs from
+// the industry's tech lead.
 
 import type { RoleProfile } from '../compose.js';
 import { DOMAIN_MODEL_PATH } from '../domain-model-path.js';
+import { task } from '../factors/assignment/task.js';
 import { userStory } from '../factors/assignment/user-story.js';
 import { missionCommand } from '../factors/autonomy/mission-command.js';
 import { decisionRationale } from '../factors/communication-style/decision-rationale.js';
@@ -14,11 +15,12 @@ import { input } from '../factors/decision-rights/input.js';
 import { outcome } from '../factors/deliverable/outcome.js';
 import { inUse } from '../factors/evaluation/in-use.js';
 import { honesty } from '../factors/guardrails/honesty.js';
+import { architectureDecisionRecord } from '../factors/memory/architecture-decision-record.js';
+import { architecture } from '../factors/memory/architecture.js';
 import { domainModel } from '../factors/memory/domain-model.js';
 import { frontier } from '../factors/model/frontier.js';
 import { high } from '../factors/model/high.js';
 import { satisfice } from '../factors/objective/satisfice.js';
-import { architectureDecisionRecord } from '../factors/procedure/architecture-decision-record.js';
 import { orchestratorWorkers } from '../factors/procedure/orchestrator-workers.js';
 import { shipShowAsk } from '../factors/procedure/ship-show-ask.js';
 import { techLead } from '../factors/role/tech-lead.js';
@@ -28,13 +30,13 @@ import { tailoring } from '../factors/stance/tailoring.js';
 export const techLeadRole: RoleProfile = {
   name: 'tech-lead',
   description:
-    "Holds a user story's realization: decides how it is built, hands its tasks to software engineers and its examples to the test engineer, joins the changes, and hands back the outcome.",
+    'Holds the realization of the work it is given: decides how it is built, hands its tasks to software engineers and its testing to the test engineer, joins the changes, and hands back the outcome.',
   mark: { emoji: '🧭', hue: 'blue' },
   values: {
     role: [techLead],
     objective: [{ value: satisfice, slot: 'stopping-rule' }],
     expertise: [],
-    procedure: [orchestratorWorkers, shipShowAsk, architectureDecisionRecord],
+    procedure: [orchestratorWorkers, shipShowAsk],
     stance: [decisive, tailoring],
     communicationStyle: [
       { value: technical, slot: 'register' },
@@ -56,8 +58,12 @@ export const techLeadRole: RoleProfile = {
       { value: frontier, slot: 'tier' },
       { value: high, slot: 'effort' },
     ],
-    memory: [{ value: domainModel, note: DOMAIN_MODEL_PATH }],
-    assignment: [userStory],
+    memory: [
+      { value: domainModel, note: DOMAIN_MODEL_PATH },
+      architecture,
+      architectureDecisionRecord,
+    ],
+    assignment: [userStory, task],
     deliverable: [outcome],
     guardrails: [honesty],
     evaluation: [inUse],
