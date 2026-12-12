@@ -50,8 +50,7 @@
     "@cratylus/schema": "workspace:*",
     "chalk": "catalog:",
     "commander": "catalog:",
-    "js-yaml": "catalog:",
-    "zod": "catalog:"
+    "js-yaml": "catalog:"
   },
   "devDependencies": {
     "@cratylus/tooling": "workspace:*",
