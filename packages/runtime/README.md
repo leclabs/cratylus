@@ -40,19 +40,19 @@ records nothing; its result is the same every time for the same files.
 
 The `.` barrel is contracts and declarations: it exports `MODEL_CHECK` and `VERSION_SKEW`, each
 capability's interface, and `explain`, so a consumer reads what each verb does as code, beside
-the command's own self-description (`EXPLANATION`, `ORIENTATION`, `PURPOSE`, `START`, `THEORY`,
-`CommandExplanation`).
+the command's own self-description (`EXPLANATION`, `ORIENTATION`, `PRINCIPLE`, `PURPOSE`,
+`START`, `CommandExplanation`).
 
 ## Subpaths
 
-| subpath            | what it carries                                                                                                                                                |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `.`                | `MODEL_CHECK`, `VERSION_SKEW`, `explain`, and the command's self-description: `EXPLANATION`, `ORIENTATION`, `PURPOSE`, `START`, `THEORY`, `CommandExplanation` |
-| `./capability`     | `CAPABILITIES`, `Capability`, `CAPABILITY_SUMMARIES` — the two capabilities the runtime ships, and a line on each                                              |
-| `./main`           | `capabilityCommands` — one Commander command per capability, its verbs' help printed from the declarations, each routed to its verb surface                    |
-| `./runtime-config` | `installationRoot`, `installationScope`, `InstallScope`, `NoInstallationError`, `INSTALLATION_ENV`                                                             |
-| `./bin-name`       | `CLI_BIN` — the one home for the executable's name on PATH                                                                                                     |
-| `./package.json`   | the manifest                                                                                                                                                   |
+| subpath            | what it carries                                                                                                                                                   |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.`                | `MODEL_CHECK`, `VERSION_SKEW`, `explain`, and the command's self-description: `EXPLANATION`, `ORIENTATION`, `PRINCIPLE`, `PURPOSE`, `START`, `CommandExplanation` |
+| `./capability`     | `CAPABILITIES`, `Capability`, `CAPABILITY_SUMMARIES` — the two capabilities the runtime ships, and a line on each                                                 |
+| `./main`           | `capabilityCommands` — one Commander command per capability, its verbs' help printed from the declarations, each routed to its verb surface                       |
+| `./runtime-config` | `installationRoot`, `installationScope`, `InstallScope`, `NoInstallationError`, `INSTALLATION_ENV`                                                                |
+| `./bin-name`       | `CLI_BIN` — the one home for the executable's name on PATH                                                                                                        |
+| `./package.json`   | the manifest                                                                                                                                                      |
 
 ## Verbs
 

@@ -18,8 +18,8 @@ cratylus uninstall --harness omp     # take away what install placed
 ```
 
 `cratylus` with no arguments prints how to start: what the command is for, how using it starts and
-where its theory is, a line each, then a line naming `cratylus --help` for everything else, on
-stdout, exit `0`. A completed install where the business analyst is installed ends with the start line the
+its principle with where its domain model lives, a line each, then a line naming `cratylus --help`
+for everything else, on stdout, exit `0`. A completed install where the business analyst is installed ends with the start line the
 command prints. `cratylus --explain` prints the same as JSON, `{"name", "purpose", "orientation"}`:
 the cratylus extension shows that `orientation` in every omp session, as the command says it.
 `cratylus --explain` takes no other word. `cratylus --help` opens with what it is for.
@@ -119,7 +119,7 @@ ruleset is a named set of rules offered together (`behaviour-driven-development`
 `behaviour-driven-development` adopts that practice by its name alone; `integration-branch` adopts the
 integration branch by its name alone; `simple` and `workspace-hygiene` each adopt their concept by its
 name; `coordination` states single writer, a peer's question answered first and a dispatched agent's
-question going to the agent that dispatched it, one rule each; and `context-engineering` adopts ten
+question going to the agent that dispatched it, one rule each; and `context-engineering` adopts nine
 principles of context engineering, each by its name.
 On a terminal, install offers each ruleset in turn: all its rules, rule by rule, or none, which is
 the default. `--rules <name,…>`
