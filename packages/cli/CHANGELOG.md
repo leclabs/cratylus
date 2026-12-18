@@ -1,5 +1,18 @@
 # @cratylus/invoke
 
+## 0.30.1
+
+### Patch Changes
+
+- 5938271: The orientation states its principle, cratylism, with where its domain model lives, in its third line: `Its principle: cratylism, whose domain model is at https://github.com/leclabs/cratylus/tree/main/design/model/context-engineering.` The runtime exports that line as `PRINCIPLE`, in place of `THEORY`. The orientation's purpose, and the cratylus package's description, are the purpose as `design/model/purpose.md` holds it, ending "Every text an agent writes, for an agent or for the product owner, follows cratylism." The omp extension's comment on the orientation names its principle.
+- Updated dependencies [9caf8f9]
+- Updated dependencies [3989ed5]
+- Updated dependencies [495956e]
+- Updated dependencies [5938271]
+  - @cratylus/canon@0.31.0
+  - @cratylus/forge@0.30.0
+  - @cratylus/runtime@0.23.0
+
 ## 0.30.0
 
 ### Minor Changes
