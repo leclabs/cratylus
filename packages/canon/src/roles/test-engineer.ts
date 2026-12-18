@@ -6,8 +6,7 @@ import type { RoleProfile } from '../compose.js';
 import { DOMAIN_MODEL_PATH } from '../domain-model-path.js';
 import { testRequest } from '../factors/assignment/test-request.js';
 import { missionCommand } from '../factors/autonomy/mission-command.js';
-import { decisionRationale } from '../factors/communication-style/decision-rationale.js';
-import { technical } from '../factors/communication-style/technical.js';
+import { cratylic } from '../factors/communication-style/cratylic.js';
 import { decides } from '../factors/decision-rights/decides.js';
 import { input } from '../factors/decision-rights/input.js';
 import { acceptanceTests } from '../factors/deliverable/acceptance-tests.js';
@@ -30,10 +29,7 @@ export const testEngineerRole: RoleProfile = {
     expertise: [],
     procedure: [],
     stance: [],
-    communicationStyle: [
-      { value: technical, slot: 'register' },
-      { value: decisionRationale, slot: 'rationale' },
-    ],
+    communicationStyle: [{ value: cratylic, slot: 'register' }],
     decisionRights: [
       { value: input, slot: 'intent' },
       { value: input, slot: 'priority' },

@@ -60,7 +60,7 @@ const baseFixture: Agent = {
   communicationStyle: [
     { value: 'formal ≜ ceremonious words', level: 'firm', slot: 'register' },
     { value: 'casual', level: 'firm', slot: 'density' },
-    { value: 'answer-only ≜ the answer', level: 'firm', slot: 'rationale' },
+    { value: 'provenance-attribution', level: 'firm', slot: 'attribution' },
   ],
   decisionRights: [{ value: 'P', level: 'fixed', slot: 'realization' }],
   autonomy: [

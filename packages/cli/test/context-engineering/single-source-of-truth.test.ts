@@ -16,7 +16,6 @@ const ruleBindings = [
     'maxim-of-quantity',
     'single-source-of-truth',
     'living-documentation',
-    'technical-register',
     'affirmative-instruction',
     'right-altitude',
     'context-sharing',
@@ -31,7 +30,6 @@ const ruleBindings = [
 const analysts = ['business-analyst', 'kino', 'mav', 'nico'] as const;
 const profileBindings = [
   [analysts, 'procedure', 'context-engineering', 'cratylic-context-design'],
-  [analysts, 'stance', 'context-engineering', 'cratylism'],
   [analysts, 'stance', 'agent-design', 'green-field'],
   [[...analysts, 'tech-lead'], 'stance', 'agent-design', 'tailoring'],
   [['tech-lead'], 'assignment', 'behaviour-driven-development', 'user-story'],

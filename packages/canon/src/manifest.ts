@@ -91,7 +91,7 @@ export const MANIFEST = {
     slots: [
       { name: 'register' },
       { name: 'density', optional: true },
-      { name: 'rationale' },
+      { name: 'attribution', optional: true },
       { name: 'ordering', optional: true },
     ],
   },

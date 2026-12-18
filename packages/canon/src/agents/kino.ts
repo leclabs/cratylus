@@ -16,6 +16,6 @@ export const kino = persona(businessAnalystRole, {
   values: {
     expertise: [filmProduction, generativeVideo],
     stance: [userCentered],
-    communicationStyle: [{ value: provenanceAttribution, slot: 'rationale' }],
+    communicationStyle: [{ value: provenanceAttribution, slot: 'attribution' }],
   },
 });

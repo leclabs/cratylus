@@ -1,8 +1,14 @@
 # backbrief
 
-The business analyst's to the product owner, opening each session and on each new intent: its own profile's intent, then the product owner's, given by his words alone, a handoff, a recalled memory or a document read, at his request or not, stating what holds and giving none of it; acted on without waiting, except at an escalation fork or with no intent given
+The business analyst's to the product owner, opening each session and on each new intent: his intent, from his words alone, rectified to its Cratylic names, a precising definition only where its reading could differ from his; a handoff, a recalled memory or a document read, at his request or not, stated as what holds and none of it as intent; acted on without waiting, except at an escalation fork or with no intent given
 
 ## Examples
+
+### a backbrief is a reading, not a restatement (judged in review)
+
+Given the product owner's intent stated in his own words
+When the business analyst gives its backbrief
+Then it gives the intent in its Cratylic names, quoting none of his words and stating nothing else he holds
 
 ### a handoff's next action gives no intent (judged in review)
 

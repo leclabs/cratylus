@@ -5,13 +5,13 @@
 // THE AGENT DEFINITION IS THE SINGLE SOURCE OF TRUTH. omp discovers task agents from
 // the `agents/` directory of every extension package it loads
 // (`omp://task-agent-discovery.md`): YAML front-matter carrying a required `name` and
-// `description`, and a BODY that IS the system prompt. That one file is this adapter's
+// `description`, and a BODY the system prompt carries. That one file is this adapter's
 // whole projection of an agent, and BOTH ways of reaching it read it through omp's own
 // discovery — dispatched as a subagent, omp runs it itself; started as a MAIN session
 // by `omp --agent <name>`, the cratylus extension ({@link ompCapabilityExtensions})
-// resolves the same declaration and opens the session's prompt with it, omp's own prompt
-// following it, kept by concern (design/decisions/agent-launch-through-the-extension.md,
-// design/decisions/omp-prompt-is-kept-by-concern.md).
+// resolves the same declaration and puts it in the place of the identity of omp's own prompt
+// (design/decisions/agent-launch-through-the-extension.md,
+// design/decisions/omp-identity-is-replaced-by-its-place.md).
 // One declaration, nothing outside the harness wrapping it, nothing to drift.
 //
 // IDENTITY IS NOT THE PROFILE. omp's own `--profile <name>` silos AUTH, MCP,
@@ -84,10 +84,10 @@ import {
   ompBindingOf,
 } from './events.js';
 import {
+  OMP_CHILD_ROLE_BANNER,
   OMP_CHILD_ROLE_SECTION,
-  OMP_PROMPT_CLASSIFICATION,
-  OMP_PROMPT_JUDGED_VERSION,
-  OMP_PROMPT_SHAPING_SOURCE,
+  OMP_DEFINITION_GOVERNS,
+  OMP_PROMPT_REPLACEMENT_SOURCE,
 } from './system-prompt.js';
 
 /** The task-agent discovery dir of an omp extension package (and of a project's
@@ -281,7 +281,8 @@ export const OMP_ASSIGNMENT_KEY = 'assignment';
 
 /**
  * The omp agent definition: the front-matter omp reads, then the composed Target
- * body, which IS the system prompt.
+ * body, which a cratylus agent's system prompt carries in place of omp's identity, launched
+ * or dispatched; omp carries it once more as a dispatched agent's role.
  *
  * **FRONT-MATTER, in this order:** `name`, `description`, `mark` (only with one),
  * `key: null`, `model`, `spawns: "*"`, `output` and `assignment` (only with a typed
@@ -1186,48 +1187,38 @@ const SESSION_PLACEMENT: readonly string[] = [
  * `parseArgs`, win over the declaration's — each for its own setting — and the
  * declaration's body is carried either way.
  *
- * THE PROMPT IS KEPT BY CONCERN (design/decisions/omp-prompt-is-kept-by-concern.md). A
- * cratylus agent is a declaration omp's discovery finds in this installation's `agents/`
+ * THE IDENTITY IS REPLACED BY ITS PLACE (design/decisions/omp-identity-is-replaced-by-its-place.md).
+ * A cratylus agent is a declaration omp's discovery finds in this installation's `agents/`
  * directory, compared by real path; omp's bundled declarations and a user's own are not.
  * Every turn of a main session launched as a cratylus agent, and of a child dispatched as
  * one, starts from the prompt omp builds that turn, its blocks as `before_agent_start`
- * hands them over, a newer omp's included. The definition (the agent's name and description
- * in a sentence, then its body, never the raw front matter) opens it, and omp's blocks follow
- * shaped so that every capability omp's prompt makes the agent aware of stays and none of
- * omp's persona or constraints on the agent does: what those constraints meant reaches the
- * agent through cratylus's rules and its role. The classification is omp's own structure
- * ({@link OMP_PROMPT_CLASSIFICATION}, judged against omp {@link OMP_PROMPT_JUDGED_VERSION}),
- * so it holds across omp releases, and judges every line the release can render under any
- * setting, so a user's settings never trigger a notice. In the template, its head goes by
- * heading (but the rendering lines under `# Engineering`), the sections `⁂ Workflow`,
- * `⁂ Delivery` and `⁂ Critical` and the headings `# General`, `# Exploration` and
- * `# Delegation` of `⁂ Tool Policy` go; an eval guidance block is known by its first line; in
- * the project-context footer, each element after the context is read in turn and the critical
- * one goes, and the append after them is kept as it is; in a dispatched child's per-spawn block,
- * the `⁂ Role` section, whose body now opens the prompt, and the lines of `⁂ Coop`'s
- * `# Peers` and of `⁂ Completion` (in its default and its `task.structured` branch) that
- * constrain go; and the lines of a capability's text that carried a constraint are reworded,
- * a line a setting renders differently kept as rendered. A rule applies only in its own place,
- * so a context file, or a `⁂ Context` of an assignment, quoting omp keeps what it quotes. What
- * the classification has not classified, a block, a section, a heading or an element, or a
- * line about a reworded one that the release cannot render, is kept as omp wrote it. The module
- * ships the classification, not omp's prompt, adds no counter-instruction and changes no omp
- * setting. The prompt of a main session launched as a cratylus agent, and of a dispatched
- * child, is the definition, omp's prompt so shaped, the orientation and the assignment forms. A
- * main session launched as any other declaration keeps omp's prompt whole, the declaration
- * following the orientation, and so does every other session. All of it is made in
- * `before_agent_start`, so a rebuilt base prompt never drops it.
+ * hands them over, a newer omp's included, and replaces omp's identity: block 0's first
+ * paragraph, from its start to its first blank line, where block 0 opens with `You are`. It
+ * is found by its place, never by its wording, so the replacement holds across omp releases;
+ * nothing else of omp's wording is read, and block 0 from that blank line on, every other
+ * block, a dispatched child's per-spawn block among them, and whatever a newer omp adds, is
+ * kept byte for byte. Every cratylus agent's identity, launched or dispatched, becomes its
+ * definition (the agent's name and description in a sentence, then its body, never the raw
+ * front matter) and {@link OMP_DEFINITION_GOVERNS}; a dispatched agent's per-spawn block, its
+ * `⁂ Role` holding the definition a second time, is kept byte for byte. The prompt is a
+ * function of omp's blocks alone, so an unchanged base gives the identical prompt turn after
+ * turn. The module ships the replacement function and one statement, not omp's prompt, and adds
+ * no counter-instruction; the settings a launch holds are its own, below. The prompt of a main
+ * session launched as a cratylus agent, and of a dispatched child, is omp's so replaced, the
+ * orientation and the assignment forms. A main session launched as any other declaration
+ * keeps omp's prompt whole, the declaration following the orientation, and so does every other
+ * session. All of it is made in `before_agent_start`, so a rebuilt base prompt never drops it.
  *
- * WHAT IS UNCLASSIFIED IS NAMED once, at session start, by a cratylus agent's session, in one
- * message: each block, section, heading, element or line kept as omp wrote it that the
- * classification has not classified, each once, in prompt order, and the omp release the
- * classification was judged against. The names and the prompt come from one function, so they
- * never disagree. A main session says it through `ui.notify`, or on stderr as one line where
- * omp has no UI (`ctx.hasUI` false, as in print mode), whose `ui.notify` says nothing; a
- * dispatched child shares its process with the session that dispatched it, which owns stderr,
- * so it says it through `ui.notify` alone. Nothing is checked or said where omp binds no
- * `ctx.getSystemPrompt` or holds no block, where nothing is unclassified, or in any session
- * that is not a cratylus agent's.
+ * WHERE NO IDENTITY OPENS THE PROMPT, block 0 opening with no `You are` or no block there at
+ * all, the replacement is a block of its own before omp's blocks, kept whole. Said once, at
+ * session start, by a cratylus agent's session, in one message: omp's identity was not found
+ * and the agent's definition opens the prompt. A main session says it through `ui.notify`, or
+ * on stderr as one line where omp has no UI (`ctx.hasUI` false, as in print mode), whose
+ * `ui.notify` says nothing; a dispatched child shares its process with the
+ * session that dispatched it, which owns stderr, so it says it through `ui.notify` alone. The
+ * notice and the prompt come from one function, so they never disagree. Nothing is checked or
+ * said where omp binds no `ctx.getSystemPrompt` or holds no block, where the identity is found,
+ * or in any session that is not a cratylus agent's.
  *
  * The status line reads `<mark> <name>`, or `<name>`
  * without a mark (where the host hid extension status, install lists omp's `status`
@@ -1300,11 +1291,11 @@ export function ompCapabilityExtensions(
         "// and pre-planning, and no default personality; the product owner's own flags win. One value",
         "// omp's own dispatch drops is held as declared: `read-summarize: true` (on).",
         '//',
-        `// The session of a ${CLI_BIN} agent, launched or dispatched, opens its prompt with the`,
-        "// agent's definition, then omp's own prompt as omp builds it each turn, kept by concern:",
-        '// every capability it makes the agent aware of, none of its persona or constraints on the',
-        "// agent, selected by omp's own structure, so a newer omp's prompt is classified too. What is",
-        '// not classified is kept as omp wrote it and named once at session start.',
+        `// The session of a ${CLI_BIN} agent, launched or dispatched, carries omp's own prompt as omp`,
+        '// builds it each turn, its identity replaced: the paragraph that opens block 0, found by its',
+        "// place, never by its wording. Every other part is kept byte for byte, a newer omp's among",
+        "// them. Where no identity opens it, the replacement is a block before omp's, said once at",
+        '// session start.',
         '//',
         '// Nothing here describes a capability: its name, purpose and verbs are the',
         "// installed command's own explanation, so a newer installed package changes the tools in",
@@ -1383,11 +1374,12 @@ export function ompCapabilityExtensions(
         '  verbs: Verb[];',
         '}',
         '',
-        `// omp's prompt is kept by concern in a ${CLI_BIN} agent's session, as omp's own structure`,
-        '// classifies it.',
-        `const CLASSIFICATION: Classification = ${JSON.stringify(OMP_PROMPT_CLASSIFICATION)};`,
+        `// omp's identity is replaced in a ${CLI_BIN} agent's session, by its place in omp's prompt:`,
+        "// the statement that follows the agent's definition in its place, and the `⁂ Role` section by",
+        '// which a dispatched child is told apart.',
+        `const DEFINITION_GOVERNS = ${JSON.stringify(OMP_DEFINITION_GOVERNS)};`,
+        `const ROLE_BANNER = ${JSON.stringify(OMP_CHILD_ROLE_BANNER)};`,
         `const CHILD_ROLE_SECTION = ${JSON.stringify(OMP_CHILD_ROLE_SECTION)};`,
-        `const PROMPT_JUDGED = ${JSON.stringify(OMP_PROMPT_JUDGED_VERSION)};`,
         `const AGENTS_DIR = ${JSON.stringify(OMP_AGENT_DEF_DIR)};`,
         "// The team's dispatch depth, and the harness's setting that limits it (its key path in the",
         "// configuration files and its id in omp's settings registry).",
@@ -1440,8 +1432,9 @@ export function ompCapabilityExtensions(
         '// The version the reached command answers for itself, which every build of it answers.',
         'const reached = async (): Promise<string> => (await run(["--version"])).trim();',
         "// The reached command's orientation, as it explains itself: what it is for, how using it",
-        '// starts and where its theory is. None where it cannot explain itself: an older build, a',
-        '// refusal or an answer without one adds nothing and fails nothing.',
+        '// starts and its principle with where its domain model lives. None where it cannot',
+        '// explain itself: an older build, a refusal or an answer without one adds nothing and',
+        '// fails nothing.',
         'async function orientationOf(): Promise<string | undefined> {',
         '  try {',
         '    const { orientation } = JSON.parse(await run(["--explain"])) as { orientation?: unknown };',
@@ -1625,6 +1618,13 @@ export function ompCapabilityExtensions(
         '  return `You are the agent ${name}: ${description}\\n\\n${systemPrompt}`;',
         '}',
         '',
+        "// What replaces omp's identity in every agent's prompt, launched or dispatched: its",
+        '// definition, then that the definition is its identity, that any other identity its prompt',
+        '// states names only its platform, and that the definition governs.',
+        'function replacementOf(declaration: AgentDefinition): string {',
+        '  return `${instructions(declaration)}\\n\\n${DEFINITION_GOVERNS}`;',
+        '}',
+        '',
         `// A ${CLI_BIN} agent: a declaration whose file lies in this installation's agents directory, by`,
         `// real path. A bundled declaration has no file, and a path that does not resolve is no ${CLI_BIN}`,
         '// agent.',
@@ -1637,7 +1637,7 @@ export function ompCapabilityExtensions(
         '  }',
         '}',
         '',
-        ...OMP_PROMPT_SHAPING_SOURCE,
+        ...OMP_PROMPT_REPLACEMENT_SOURCE,
         '',
         '// The declaration a dispatched child runs. omp hands an extension its name lowercased, so',
         '// where two declarations share it in different cases, the one is taken whose body is the',
@@ -1646,7 +1646,7 @@ export function ompCapabilityExtensions(
         '  const named = session.agent?.name;',
         '  if (session.agent?.kind !== "sub" || named === undefined) return undefined;',
         '  const candidates = agents.filter((a) => a.name.toLowerCase() === named.toLowerCase());',
-        '  const role = blocks[perSpawn(blocks)]',
+        '  const role = blocks[blocks.findLastIndex((block) => block === ROLE_BANNER || block.startsWith(ROLE_BANNER + "\\n"))]',
         '    ?.match(new RegExp(CHILD_ROLE_SECTION, "m"))?.[0]',
         '    .replace(/^.*\\n?/, "")',
         '    .trim();',
@@ -1839,37 +1839,35 @@ export function ompCapabilityExtensions(
         '    ctx.ui.setStatus(AGENT_STATUS, found.mark === undefined ? name : `${found.mark} ${name}`);',
         '    launched = found;',
         '  }',
-        `  // WHAT IS UNCLASSIFIED, named once at session start by a ${CLI_BIN} agent's session, the main`,
-        '  // session launched as one or a child dispatched as one: one message, from the shaping the',
-        '  // prompt is made by. A main session says it on stderr where omp has no UI (print mode), whose',
-        '  // notify says nothing; a child shares its process with the session that dispatched it, which',
-        '  // owns stderr, so it says it through notify alone.',
-        '  async function nameKept(session: Session): Promise<void> {',
+        `  // WHERE OMP'S IDENTITY IS NOT FOUND, said once at session start by a ${CLI_BIN} agent's session, the`,
+        '  // main session launched as one or a child dispatched as one: one message, from the function',
+        '  // the prompt is made by. A main session says it on stderr where omp has no UI (print mode),',
+        '  // whose notify says nothing; a child shares its process with the session that dispatched it,',
+        '  // which owns stderr, so it says it through notify alone.',
+        '  async function noticeIdentity(session: Session): Promise<void> {',
         '    const kind = session.agent?.kind;',
         '    const blocks = session.getSystemPrompt?.();',
         '    if ((kind !== "main" && kind !== "sub") || !Array.isArray(blocks) || blocks.length === 0) return;',
         '    const declaration =',
         '      kind === "main" ? launched?.declaration : dispatchedOf(session, blocks, (await discoverAgents(session.cwd)).agents);',
         '    if (declaration === undefined || !isCratylusAgent(declaration)) return;',
-        '    const { names } = shapePrompt(blocks, kind === "sub");',
-        '    if (names.length === 0) return;',
-        '    const message = `${COMMAND}: omp\'s system prompt holds what ${COMMAND} has not classified, kept as omp wrote it: ${names.join("; ")}. ${COMMAND}\'s classification is judged against omp ${PROMPT_JUDGED}.`;',
+        '    if (replaceIdentity(blocks, replacementOf(declaration)).found) return;',
+        "    const message = `${COMMAND}: omp's identity was not found at the head of its system prompt; the agent's definition opens it, omp's prompt kept whole after it.`;",
         '    if (kind === "main" && session.hasUI === false) process.stderr.write(`${message}\\n`);',
         '    else session.ui.notify(message, "warning");',
         '  }',
         '  pi.on("session_start", async (_event, ctx) => {',
         '    await warnSkew(ctx as unknown as Session);',
         '    await launch(ctx as unknown as Session, true);',
-        '    await nameKept(ctx as unknown as Session);',
+        '    await noticeIdentity(ctx as unknown as Session);',
         '    warnDepth(ctx as unknown as Session);',
         '  });',
         '  pi.on("session_switch", (_event, ctx) => launch(ctx as unknown as Session, false));',
-        `  // Every turn's prompt: a ${CLI_BIN} agent's session opens with its definition, then omp's own`,
-        "  // prompt kept by concern, then the reached command's orientation, then the",
-        "  // assignment forms. Any other launch keeps omp's prompt whole, the orientation, then its",
-        '  // declaration. Every session, launched or not, main or',
-        "  // dispatched, carries the command's orientation and the assignment form of each agent that",
-        '  // takes a typed one.',
+        `  // Every turn's prompt: a ${CLI_BIN} agent's session carries omp's own prompt, its identity`,
+        "  // replaced by its place, then the reached command's orientation, then the assignment forms.",
+        "  // Any other launch keeps omp's prompt whole, the orientation, then its declaration. Every",
+        "  // session, launched or not, main or dispatched, carries the command's orientation and the",
+        '  // assignment form of each agent that takes a typed one.',
         '  pi.on("before_agent_start", async (event, ctx) => {',
         '    const now = launched;',
         '    const session = ctx as unknown as Session;',
@@ -1882,14 +1880,13 @@ export function ompCapabilityExtensions(
         '    if (kind === "main" && now !== undefined && isCratylusAgent(now.declaration))',
         '      return {',
         '        systemPrompt: [',
-        '          instructions(now.declaration),',
-        '          ...shapePrompt(event.systemPrompt, false).blocks,',
+        '          ...replaceIdentity(event.systemPrompt, replacementOf(now.declaration)).blocks,',
         '          ...oriented,',
         '          ...formed,',
         '        ],',
         '      };',
         '    if (dispatched !== undefined && isCratylusAgent(dispatched))',
-        '      return { systemPrompt: [instructions(dispatched), ...shapePrompt(event.systemPrompt, true).blocks, ...oriented, ...formed] };',
+        '      return { systemPrompt: [...replaceIdentity(event.systemPrompt, replacementOf(dispatched)).blocks, ...oriented, ...formed] };',
         '    if (now === undefined || kind !== "main")',
         '      return oriented.length + formed.length === 0',
         '        ? undefined',
