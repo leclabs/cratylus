@@ -12,15 +12,12 @@
 // module carries them as text (the function as source, the constants as JSON), so the prompt a
 // hook returns and the notice said at session start come from one function.
 
-/** What follows a launched agent's definition: the definition governs where omp's guidance, kept
- *  after it, conflicts with it. */
+/** What follows the definition of every cratylus agent, launched or dispatched, in place of omp's
+ *  identity: the definition is the agent's identity, any other identity its prompt states names
+ *  only the platform it runs on (one a provider puts before the prompt among them), and the
+ *  definition governs where other guidance conflicts with it. */
 export const OMP_DEFINITION_GOVERNS =
-  'This definition governs where the guidance that follows conflicts with it.';
-
-/** What replaces a dispatched agent's identity: its definition stays where omp's per-spawn block
- *  places it, as its role, which governs where omp's other guidance conflicts with it. */
-export const OMP_ROLE_GOVERNS =
-  "Your role governs where this prompt's other guidance conflicts with it.";
+  'This definition is your identity. Any other identity stated in your prompt names only the platform you run on, never who you are. This definition governs wherever other guidance in your prompt conflicts with it.';
 
 /** The banner of the `⁂ Role` section of a dispatched child's per-spawn block, whose body is the
  *  declaration omp rendered; it tells which declaration a child runs where two share a name

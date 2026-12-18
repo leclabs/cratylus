@@ -88,7 +88,6 @@ import {
   OMP_CHILD_ROLE_SECTION,
   OMP_DEFINITION_GOVERNS,
   OMP_PROMPT_REPLACEMENT_SOURCE,
-  OMP_ROLE_GOVERNS,
 } from './system-prompt.js';
 
 /** The task-agent discovery dir of an omp extension package (and of a project's
@@ -282,8 +281,8 @@ export const OMP_ASSIGNMENT_KEY = 'assignment';
 
 /**
  * The omp agent definition: the front-matter omp reads, then the composed Target
- * body, which the system prompt carries: as a dispatched agent's role, or in place of omp's
- * identity for a launched cratylus agent.
+ * body, which a cratylus agent's system prompt carries in place of omp's identity, launched
+ * or dispatched; omp carries it once more as a dispatched agent's role.
  *
  * **FRONT-MATTER, in this order:** `name`, `description`, `mark` (only with one),
  * `key: null`, `model`, `spawns: "*"`, `output` and `assignment` (only with a typed
@@ -1198,14 +1197,14 @@ const SESSION_PLACEMENT: readonly string[] = [
  * is found by its place, never by its wording, so the replacement holds across omp releases;
  * nothing else of omp's wording is read, and block 0 from that blank line on, every other
  * block, a dispatched child's per-spawn block among them, and whatever a newer omp adds, is
- * kept byte for byte. The launched agent's identity becomes its definition (the agent's name
- * and description in a sentence, then its body, never the raw front matter) and
- * {@link OMP_DEFINITION_GOVERNS}; a dispatched agent's, whose definition omp places as its
- * role, becomes {@link OMP_ROLE_GOVERNS}. The prompt is a function of omp's blocks alone, so
- * an unchanged base gives the identical prompt turn after turn. The module ships the
- * replacement function and two sentences, not omp's prompt, and adds no counter-instruction;
- * the settings a launch holds are its own, below. The prompt of a main session
- * launched as a cratylus agent, and of a dispatched child, is omp's so replaced, the
+ * kept byte for byte. Every cratylus agent's identity, launched or dispatched, becomes its
+ * definition (the agent's name and description in a sentence, then its body, never the raw
+ * front matter) and {@link OMP_DEFINITION_GOVERNS}; a dispatched agent's per-spawn block, its
+ * `⁂ Role` holding the definition a second time, is kept byte for byte. The prompt is a
+ * function of omp's blocks alone, so an unchanged base gives the identical prompt turn after
+ * turn. The module ships the replacement function and one statement, not omp's prompt, and adds
+ * no counter-instruction; the settings a launch holds are its own, below. The prompt of a main
+ * session launched as a cratylus agent, and of a dispatched child, is omp's so replaced, the
  * orientation and the assignment forms. A main session launched as any other declaration
  * keeps omp's prompt whole, the declaration following the orientation, and so does every other
  * session. All of it is made in `before_agent_start`, so a rebuilt base prompt never drops it.
@@ -1213,9 +1212,9 @@ const SESSION_PLACEMENT: readonly string[] = [
  * WHERE NO IDENTITY OPENS THE PROMPT, block 0 opening with no `You are` or no block there at
  * all, the replacement is a block of its own before omp's blocks, kept whole. Said once, at
  * session start, by a cratylus agent's session, in one message: omp's identity was not found
- * and the definition (or the role's precedence statement) opens the prompt. A main session says
- * it through `ui.notify`, or on stderr as one line where omp has no UI (`ctx.hasUI` false, as in
- * print mode), whose `ui.notify` says nothing; a dispatched child shares its process with the
+ * and the agent's definition opens the prompt. A main session says it through `ui.notify`, or
+ * on stderr as one line where omp has no UI (`ctx.hasUI` false, as in print mode), whose
+ * `ui.notify` says nothing; a dispatched child shares its process with the
  * session that dispatched it, which owns stderr, so it says it through `ui.notify` alone. The
  * notice and the prompt come from one function, so they never disagree. Nothing is checked or
  * said where omp binds no `ctx.getSystemPrompt` or holds no block, where the identity is found,
@@ -1376,9 +1375,9 @@ export function ompCapabilityExtensions(
         '}',
         '',
         `// omp's identity is replaced in a ${CLI_BIN} agent's session, by its place in omp's prompt:`,
-        '// what replaces it, and the `⁂ Role` section by which a dispatched child is told apart.',
+        "// the statement that follows the agent's definition in its place, and the `⁂ Role` section by",
+        '// which a dispatched child is told apart.',
         `const DEFINITION_GOVERNS = ${JSON.stringify(OMP_DEFINITION_GOVERNS)};`,
-        `const ROLE_GOVERNS = ${JSON.stringify(OMP_ROLE_GOVERNS)};`,
         `const ROLE_BANNER = ${JSON.stringify(OMP_CHILD_ROLE_BANNER)};`,
         `const CHILD_ROLE_SECTION = ${JSON.stringify(OMP_CHILD_ROLE_SECTION)};`,
         `const AGENTS_DIR = ${JSON.stringify(OMP_AGENT_DEF_DIR)};`,
@@ -1618,10 +1617,11 @@ export function ompCapabilityExtensions(
         '  return `You are the agent ${name}: ${description}\\n\\n${systemPrompt}`;',
         '}',
         '',
-        "// What replaces omp's identity: a launched agent's definition and that it governs; a",
-        "// dispatched agent's, whose definition omp places as its role, that its role governs.",
-        'function replacementOf(declaration: AgentDefinition, kind: "main" | "sub"): string {',
-        '  return kind === "main" ? `${instructions(declaration)}\\n\\n${DEFINITION_GOVERNS}` : ROLE_GOVERNS;',
+        "// What replaces omp's identity in every agent's prompt, launched or dispatched: its",
+        '// definition, then that the definition is its identity, that any other identity its prompt',
+        '// states names only its platform, and that the definition governs.',
+        'function replacementOf(declaration: AgentDefinition): string {',
+        '  return `${instructions(declaration)}\\n\\n${DEFINITION_GOVERNS}`;',
         '}',
         '',
         `// A ${CLI_BIN} agent: a declaration whose file lies in this installation's agents directory, by`,
@@ -1850,9 +1850,8 @@ export function ompCapabilityExtensions(
         '    const declaration =',
         '      kind === "main" ? launched?.declaration : dispatchedOf(session, blocks, (await discoverAgents(session.cwd)).agents);',
         '    if (declaration === undefined || !isCratylusAgent(declaration)) return;',
-        '    if (replaceIdentity(blocks, replacementOf(declaration, kind)).found) return;',
-        '    const opens = kind === "main" ? "the agent\'s definition" : "its role\'s precedence statement";',
-        "    const message = `${COMMAND}: omp's identity was not found at the head of its system prompt; ${opens} opens it, omp's prompt kept whole after it.`;",
+        '    if (replaceIdentity(blocks, replacementOf(declaration)).found) return;',
+        "    const message = `${COMMAND}: omp's identity was not found at the head of its system prompt; the agent's definition opens it, omp's prompt kept whole after it.`;",
         '    if (kind === "main" && session.hasUI === false) process.stderr.write(`${message}\\n`);',
         '    else session.ui.notify(message, "warning");',
         '  }',
@@ -1880,13 +1879,13 @@ export function ompCapabilityExtensions(
         '    if (kind === "main" && now !== undefined && isCratylusAgent(now.declaration))',
         '      return {',
         '        systemPrompt: [',
-        '          ...replaceIdentity(event.systemPrompt, replacementOf(now.declaration, "main")).blocks,',
+        '          ...replaceIdentity(event.systemPrompt, replacementOf(now.declaration)).blocks,',
         '          ...oriented,',
         '          ...formed,',
         '        ],',
         '      };',
         '    if (dispatched !== undefined && isCratylusAgent(dispatched))',
-        '      return { systemPrompt: [...replaceIdentity(event.systemPrompt, replacementOf(dispatched, "sub")).blocks, ...oriented, ...formed] };',
+        '      return { systemPrompt: [...replaceIdentity(event.systemPrompt, replacementOf(dispatched)).blocks, ...oriented, ...formed] };',
         '    if (now === undefined || kind !== "main")',
         '      return oriented.length + formed.length === 0',
         '        ? undefined',
