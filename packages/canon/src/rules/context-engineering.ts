@@ -1,11 +1,11 @@
 import type { Ruleset } from '@cratylus/schema';
 import { statementOf } from '../concepts.js';
 
-/** Ten principles of context engineering, each adopted by its name. */
+/** Nine principles of context engineering, each adopted by its name. */
 export const contextEngineering: Ruleset = {
   name: 'context-engineering',
   description:
-    'Ten principles of context engineering, each adopted by its name.',
+    'Nine principles of context engineering, each adopted by its name.',
   rules: [
     {
       name: 'context-engineering-cratylic-context-design',
@@ -15,7 +15,7 @@ export const contextEngineering: Ruleset = {
     },
     {
       name: 'context-engineering-maxim-of-quantity',
-      description: 'Context follows the maxim of quantity.',
+      description: 'Every text follows the maxim of quantity.',
       statement: statementOf('context-engineering/maxim-of-quantity'),
     },
     {
@@ -28,11 +28,6 @@ export const contextEngineering: Ruleset = {
       description: 'Persistent context is living documentation.',
       statement: statementOf('context-engineering/living-documentation'),
       why: 'A reader takes what it reads as what holds, so superseded text read beside current text clashes with it.',
-    },
-    {
-      name: 'context-engineering-technical-register',
-      description: 'Context is written in the technical register.',
-      statement: statementOf('context-engineering/technical-register'),
     },
     {
       name: 'context-engineering-affirmative-instruction',

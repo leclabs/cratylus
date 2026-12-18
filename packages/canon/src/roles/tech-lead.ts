@@ -8,8 +8,8 @@ import { DOMAIN_MODEL_PATH } from '../domain-model-path.js';
 import { task } from '../factors/assignment/task.js';
 import { userStory } from '../factors/assignment/user-story.js';
 import { missionCommand } from '../factors/autonomy/mission-command.js';
+import { cratylic } from '../factors/communication-style/cratylic.js';
 import { decisionRationale } from '../factors/communication-style/decision-rationale.js';
-import { technical } from '../factors/communication-style/technical.js';
 import { decides } from '../factors/decision-rights/decides.js';
 import { input } from '../factors/decision-rights/input.js';
 import { outcome } from '../factors/deliverable/outcome.js';
@@ -39,7 +39,7 @@ export const techLeadRole: RoleProfile = {
     procedure: [orchestratorWorkers, shipShowAsk],
     stance: [decisive, tailoring],
     communicationStyle: [
-      { value: technical, slot: 'register' },
+      { value: cratylic, slot: 'register' },
       { value: decisionRationale, slot: 'rationale' },
     ],
     decisionRights: [
