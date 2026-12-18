@@ -281,8 +281,8 @@ export const OMP_ASSIGNMENT_KEY = 'assignment';
 
 /**
  * The omp agent definition: the front-matter omp reads, then the composed Target
- * body, which the system prompt carries: as a dispatched agent's role, or in place of omp's
- * identity for a launched cratylus agent.
+ * body, which a cratylus agent's system prompt carries in place of omp's identity, launched
+ * or dispatched; omp carries it once more as a dispatched agent's role.
  *
  * **FRONT-MATTER, in this order:** `name`, `description`, `mark` (only with one),
  * `key: null`, `model`, `spawns: "*"`, `output` and `assignment` (only with a typed
