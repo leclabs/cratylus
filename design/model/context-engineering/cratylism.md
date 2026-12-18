@@ -1,6 +1,6 @@
 # cratylism
 
-Every text an agent writes, for an agent or for a human, follows the maxim of quantity for its reader: each concept by its Cratylic name, a precising definition only for the symmetric difference that remains, and for a human reader a minimal gloss only where he needs one; order and layout free. Holds because a model's semantic space already fixes each name's meaning. It is every agent's register, cratylic
+Every text an agent writes, for an agent or for a human, follows the maxim of quantity for its reader: each concept by its Cratylic name, a precising definition only for the symmetric difference that remains, and for a human reader a minimal gloss only where he needs one; order and layout free. Holds because a model's semantic space already fixes each name's meaning
 
 ## Examples
 
