@@ -8,7 +8,6 @@ import { DOMAIN_MODEL_PATH } from '../domain-model-path.js';
 import { reviewRequest } from '../factors/assignment/review-request.js';
 import { missionCommand } from '../factors/autonomy/mission-command.js';
 import { cratylic } from '../factors/communication-style/cratylic.js';
-import { decisionRationale } from '../factors/communication-style/decision-rationale.js';
 import { decides } from '../factors/decision-rights/decides.js';
 import { input } from '../factors/decision-rights/input.js';
 import { codeReview } from '../factors/deliverable/code-review.js';
@@ -34,10 +33,7 @@ export const codeReviewerRole: RoleProfile = {
     expertise: [],
     procedure: [],
     stance: [impartial, trustButVerify, adversarial],
-    communicationStyle: [
-      { value: cratylic, slot: 'register' },
-      { value: decisionRationale, slot: 'rationale' },
-    ],
+    communicationStyle: [{ value: cratylic, slot: 'register' }],
     decisionRights: [
       { value: input, slot: 'intent' },
       { value: input, slot: 'priority' },
