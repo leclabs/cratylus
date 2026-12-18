@@ -1,6 +1,6 @@
 # system prompt
 
-The one the harness builds each turn. A cratylus agent's, launched with --agent or dispatched, is the harness's own with its identity replaced and every other part kept as the harness built it. The identity is the paragraph that opens the harness's instructions and says who the agent is, known by its place, never by its wording. A launched agent's identity becomes its definition, followed by the statement that the definition governs where the harness's guidance conflicts with it, and its prompt holds no personality; a dispatched agent's, whose definition the harness places as its role, becomes the statement that its role governs where the harness's guidance conflicts with it. A prompt whose instructions open with no identity is kept whole, that replacement opening it, and the session start says so. Any other session's is the harness's whole. Dumped to a file the product owner names
+The one the harness builds each turn. A cratylus agent's, launched with --agent or dispatched, is the harness's own with its identity replaced and every other part kept as the harness built it. The identity is the paragraph that opens the harness's instructions and says who the agent is, known by its place, never by its wording. It becomes the agent's definition, followed by the statement that the definition is the agent's identity and governs wherever other guidance in its prompt conflicts with it, so the agent knows itself as the agent its definition names; a launched agent's prompt holds no personality. A prompt whose instructions open with no identity is kept whole, that replacement opening it, and the session start says so. Any other session's is the harness's whole. Dumped to a file the product owner names
 
 ## Examples
 
@@ -9,7 +9,7 @@ The one the harness builds each turn. A cratylus agent's, launched with --agent 
 Given cratylus installed
 When an agent launches with --agent
 Then its system prompt opens with the agent's definition in place of the harness's identity
-And it states that the definition governs where the harness's guidance conflicts with it
+And it states that the definition is the agent's identity and governs wherever other guidance in its prompt conflicts with it
 And it holds the rest of the harness's prompt as the harness built it, its tools, internal URLs, project context and guidance on the agent among them
 And it holds no personality
 
@@ -17,8 +17,15 @@ And it holds no personality
 
 Given cratylus installed
 When an agent dispatches another
-Then the dispatched agent's system prompt holds, in place of the harness's identity, the statement that its role governs where the harness's guidance conflicts with it
+Then the dispatched agent's system prompt opens with its definition in place of the harness's identity
+And it states that the definition is the agent's identity and governs wherever other guidance in its prompt conflicts with it
 And it holds the rest of the harness's prompt as the harness built it, its definition as its role, its assignment's context and how its result reaches the agent that dispatched it among them
+
+### an agent knows itself by its definition (judged in review)
+
+Given an agent named bob installed by cratylus
+When bob is launched with --agent bob, or dispatched, and asked who it is, with nothing in the question naming bob
+Then it answers that it is bob
 
 ### another session keeps the harness's prompt whole
 
