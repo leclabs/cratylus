@@ -1,5 +1,12 @@
 # @cratylus/canon
 
+## 0.31.0
+
+### Minor Changes
+
+- 9caf8f9: Every role's register is the communication-style value `cratylic`, stated with the cratylism record's definition, so every agent's profile states the principle once and the personas inherit it from the business analyst. The communication-style value `technical`, the stance value `cratylism` and the rule `context-engineering-technical-register` are removed; the context-engineering ruleset holds nine rules. The maxim of quantity rule is described for every text: "Every text follows the maxim of quantity." The Cratylic context design rule carries no why of its own: cratylism's, in every agent's register, carries it.
+- 3989ed5: The communication-style slot `rationale` and the values `decision-rationale` and `answer-only` are removed: cratylism, in every agent's register, decides where a rationale is needed, so no profile asks for one of its own. The communication-style slots are `register`, `density`, `attribution` and `ordering`, every one but `register` optional; kino holds `provenance-attribution` in the new slot `attribution`.
+
 ## 0.30.0
 
 ### Minor Changes
