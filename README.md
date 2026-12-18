@@ -51,15 +51,9 @@ Then the same rule as a term plus its precising definition:
 
 > **pre-merge check**: same command local & CI
 
-The general pattern for an agent reader:
+The second says everything the first does, in a fraction of the text. The model already holds what _pre-merge check_ means, so the term carries most of the rule and the definition carries only the rest. This is lossless compression of context: all of the meaning arrives, in much less text.
 
-> <cratylic name> + <precising definition>
-
-The general pattern for a human reader is nearly identical only adding minimal gloss if the user needs additional clarity
-
-> <cratylic name> + <precising definition> + {targetReaderHuman ? <minimal clarifying gloss> : ''}
-
-The second definition envokes the correct meaning precisely.
+The principle fixes what a text holds and leaves its order and layout free. A text written for an agent holds each concept's Cratylic name and whatever precising definition that name still needs; some names need none. A text written for a human holds the same, with a minimal gloss only where that reader needs one.
 
 What that gets you (from [INTRODUCTION.md](./INTRODUCTION.md), the one-page theory):
 
