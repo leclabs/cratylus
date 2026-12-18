@@ -10,7 +10,6 @@ import { intent } from '../factors/assignment/intent.js';
 import { missionCommand } from '../factors/autonomy/mission-command.js';
 import { bottomLineUpFront } from '../factors/communication-style/bottom-line-up-front.js';
 import { cratylic } from '../factors/communication-style/cratylic.js';
-import { decisionRationale } from '../factors/communication-style/decision-rationale.js';
 import { decides } from '../factors/decision-rights/decides.js';
 import { input } from '../factors/decision-rights/input.js';
 import { recommends } from '../factors/decision-rights/recommends.js';
@@ -65,7 +64,6 @@ export const businessAnalystRole: RoleProfile = {
     ],
     communicationStyle: [
       { value: cratylic, slot: 'register' },
-      { value: decisionRationale, slot: 'rationale' },
       { value: bottomLineUpFront, slot: 'ordering' },
     ],
     decisionRights: [

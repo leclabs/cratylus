@@ -302,7 +302,6 @@ describe('optional slots', () => {
   it('leaves an unfilled optional slot out, and a persona may fill it', () => {
     expect(softwareEngineer.communicationStyle.map((e) => e.slot)).toEqual([
       'register',
-      'rationale',
     ]);
     const ordered = persona(softwareEngineerRole, {
       name: 'brief',
@@ -314,7 +313,6 @@ describe('optional slots', () => {
     });
     expect(ordered.communicationStyle.map((e) => e.slot)).toEqual([
       'register',
-      'rationale',
       'ordering',
     ]);
   });
