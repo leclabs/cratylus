@@ -49,22 +49,28 @@ Here's an example from this repository. First, a rule written as prose:
 
 Then the same rule as a term plus its precising definition:
 
-> **the pre-merge check**: the single command that builds, lints, typechecks and runs the deterministic tests. A pre-push hook runs it locally, and CI runs exactly it and nothing more. Passing it is what a change needs to merge.
+> **pre-merge check**: same command local & CI
 
-The two are about the same length, and that's fine: you write the definition once, and everywhere else the agents just say _the pre-merge check_. The definition isn't a guess, either. It's written against what a fresh model actually said the bare term means. That reading assumed a CI-only bundle of jobs, possibly including security scans and review approvals, and it left out the local run. The definition supplies the local run and rules out the extras. You'll reproduce this in the [quickstart](./docs/quickstart.md).
+The general pattern for an agent reader:
+
+> <cratylic name> + <precising definition>
+
+The general pattern for a human reader is nearly identical only adding minimal gloss if the user needs additional clarity
+
+> <cratylic name> + <precising definition> + {targetReaderHuman ? <minimal clarifying gloss> : ''}
+
+The second definition envokes the correct meaning precisely.
 
 What that gets you (from [INTRODUCTION.md](./INTRODUCTION.md), the one-page theory):
 
 - **Shorter context:** the term carries most of the meaning.
 - **The risky part is written down:** the definition names exactly where the term would mislead.
-- **You can test it:** ask a fresh model what a term means and compare its answer with your definition.
+- **You can test it:** ask a fresh model what a term means and compare its answer with your intended meaning.
 - **One place per definition:** it lives once, in `design/model`, next to its term.
 
 ## Get started (about five minutes)
 
-You need Node 22 or later.
-
-**1. Install omp** by following [omp's installation guide](https://github.com/can1357/oh-my-pi#install), set up a model provider there, and run omp once. omp is the coding-agent harness the team runs in, and cratylus installs into the `~/.omp` it creates.
+**1. Install omp** by following [omp's installation guide](https://github.com/can1357/oh-my-pi#install), set up a model provider there, and run omp once. omp is the coding-agent harness the team runs in, and cratylus installs into `~/.cratylus` 
 
 **2. Install cratylus.**
 
