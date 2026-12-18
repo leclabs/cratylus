@@ -1747,7 +1747,7 @@ describe('omp tool definitions', () => {
     // pinned by `delivery/system-prompt` below. These legs pin whose session replaces the identity.
 
     const BRIEF = 'Map the estuary before drawing its shipping routes.';
-    const ORIENT = 'What it is for.\nHow it starts.\nWhy it works.';
+    const ORIENT = 'What it is for.\nHow it starts.\nIts principle.';
     const FORMS = `# Assignment forms\n\nThe product owner's prose is every agent's default assignment. A dispatch engages an agent's practice by giving its assignment in its task text in one of its forms:\n\n${TECH_LEAD_FORM}`;
     const DEFINITION = `You are the agent cartographer: Charts the estuary.\n\n${BRIEF}`;
     /** omp's `blocks` with block 0's identity replaced by `replacement`, the rest kept. */
@@ -1984,7 +1984,7 @@ describe('omp tool definitions', () => {
 
     it("carries the reached command's orientation right after omp's prompt in every session, launched or not, main or dispatched", async () => {
       omp.agents = [declare({ name: 'pilot', description: 'd' }, 'Fly.')];
-      const orientation = 'What it is for.\nHow it starts.\nWhy it works.';
+      const orientation = 'What it is for.\nHow it starts.\nIts principle.';
       for (const [flag, kind] of [
         [undefined, 'main'],
         ['pilot', 'main'],

@@ -1,3 +1,3 @@
 # maxim of quantity
 
-Judged against what the model and the context its reader holds already carry
+Judged against what its reader already holds, a model or a human

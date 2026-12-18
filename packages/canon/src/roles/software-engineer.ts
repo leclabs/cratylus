@@ -6,7 +6,7 @@ import type { RoleProfile } from '../compose.js';
 import { task } from '../factors/assignment/task.js';
 import { missionCommand } from '../factors/autonomy/mission-command.js';
 import { answerOnly } from '../factors/communication-style/answer-only.js';
-import { technical } from '../factors/communication-style/technical.js';
+import { cratylic } from '../factors/communication-style/cratylic.js';
 import { performs } from '../factors/decision-rights/performs.js';
 import { change } from '../factors/deliverable/change.js';
 import { inUse } from '../factors/evaluation/in-use.js';
@@ -28,7 +28,7 @@ export const softwareEngineerRole: RoleProfile = {
     procedure: [testImpactAnalysis],
     stance: [],
     communicationStyle: [
-      { value: technical, slot: 'register' },
+      { value: cratylic, slot: 'register' },
       { value: answerOnly, slot: 'rationale' },
     ],
     decisionRights: [{ value: performs, slot: 'realization' }],

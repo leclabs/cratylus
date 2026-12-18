@@ -1,6 +1,6 @@
 # orientation
 
-Each session's knowledge of cratylus from its start: its purpose, starting by launching the business analyst, and its theory, Cratylic context design, given when asked why
+Each session's knowledge of cratylus from its start: its purpose, starting by launching the business analyst, and its principle, cratylism, with where its domain model lives
 
 ## Examples
 

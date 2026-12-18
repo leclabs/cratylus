@@ -7,13 +7,13 @@ import { projectPluginSet } from '@cratylus/forge/project';
 import type { FactorMeta } from '@cratylus/schema';
 import { describe, expect, it } from 'vitest';
 import { DOMAIN_MODEL_PATH } from '../src/domain-model-path.js';
+import { cratylic } from '../src/factors/communication-style/cratylic.js';
 import { backbrief } from '../src/factors/deliverable/backbrief.js';
 import { domainModel } from '../src/factors/memory/domain-model.js';
 import { issueTracker } from '../src/factors/memory/issue-tracker.js';
 import { userExperience } from '../src/factors/memory/user-experience.js';
 import { cratylicContextDesign } from '../src/factors/procedure/cratylic-context-design.js';
 import { rectificationOfNames } from '../src/factors/procedure/rectification-of-names.js';
-import { cratylism } from '../src/factors/stance/cratylism.js';
 import { greenField } from '../src/factors/stance/green-field.js';
 import canon from '../src/index.js';
 import { type Factor, MANIFEST, type Value } from '../src/manifest.js';
@@ -36,11 +36,15 @@ const decided: Record<string, [string, (line: string) => boolean]> = {
     'decision-rights',
     (l) => l.startsWith(`- meaning (${meaningGloss}): **D**`),
   ],
+  register: [
+    'communication-style',
+    (l) => l === `- register: **cratylic** — ${parts(cratylic).body}`,
+  ],
   ...Object.fromEntries(
     Object.entries({
       memory: { domainModel, userExperience, issueTracker },
       procedure: { cratylicContextDesign, rectificationOfNames },
-      stance: { cratylism, greenField },
+      stance: { greenField },
       deliverable: { backbrief },
     }).flatMap(([section, values]) =>
       Object.entries(values).map(([key, value]) => {

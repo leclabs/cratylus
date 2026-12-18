@@ -144,11 +144,11 @@ product owner in real use; no agent carries countermeasure text against it.
 
 ## The first principle
 
-The first principle is `cratylism`, a stance value (`factors/stance/cratylism.ts`): held true of a
-model's semantic space, which already fixes each name's meaning. An agent carries it once, by its
-name, as the stance of the role that states it, the business analyst's. Cratylic context design holds
-it: each concept takes its Cratylic name, the term whose meaning, read in the concept's domain, has the
-smallest symmetric difference from it, with a precising definition stated beside it.
+The principle is cratylism, held by the record `context-engineering/cratylism`. Every role's
+register is the communication-style value `cratylic` (`factors/communication-style/cratylic.ts`),
+composed from that record, so every agent's profile states it once with its definition, the
+personas inheriting it from the business analyst. Cratylic context design is context engineering by
+cratylism.
 
 Because the plugin object loses its package-root provenance when a consumer imports it, the
 directory fields are resolved against `import.meta.url` at definition time and consumed verbatim.

@@ -9,8 +9,8 @@ import { writeDomainModel } from '../factors/action-scope/write-domain-model.js'
 import { intent } from '../factors/assignment/intent.js';
 import { missionCommand } from '../factors/autonomy/mission-command.js';
 import { bottomLineUpFront } from '../factors/communication-style/bottom-line-up-front.js';
+import { cratylic } from '../factors/communication-style/cratylic.js';
 import { decisionRationale } from '../factors/communication-style/decision-rationale.js';
-import { technical } from '../factors/communication-style/technical.js';
 import { decides } from '../factors/decision-rights/decides.js';
 import { input } from '../factors/decision-rights/input.js';
 import { recommends } from '../factors/decision-rights/recommends.js';
@@ -30,7 +30,6 @@ import { orchestratorWorkers } from '../factors/procedure/orchestrator-workers.j
 import { rectificationOfNames } from '../factors/procedure/rectification-of-names.js';
 import { businessAnalyst } from '../factors/role/business-analyst.js';
 import { conceptualThinking } from '../factors/stance/conceptual-thinking.js';
-import { cratylism } from '../factors/stance/cratylism.js';
 import { decisive } from '../factors/stance/decisive.js';
 import { firstPrinciples } from '../factors/stance/first-principles.js';
 import { greenField } from '../factors/stance/green-field.js';
@@ -58,7 +57,6 @@ export const businessAnalystRole: RoleProfile = {
     stance: [
       decisive,
       conceptualThinking,
-      cratylism,
       firstPrinciples,
       greenField,
       tailoring,
@@ -66,7 +64,7 @@ export const businessAnalystRole: RoleProfile = {
       mece,
     ],
     communicationStyle: [
-      { value: technical, slot: 'register' },
+      { value: cratylic, slot: 'register' },
       { value: decisionRationale, slot: 'rationale' },
       { value: bottomLineUpFront, slot: 'ordering' },
     ],
