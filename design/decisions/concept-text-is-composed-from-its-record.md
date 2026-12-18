@@ -7,7 +7,7 @@ canon's build reads the records first: `packages/canon/tooling/concept-records.t
 The forms:
 
 - a rule statement is `<Cratylic name>: <precising definition>.`, the name's first letter capitalized; its `why` and `description` stay canon's own;
-- a profile value is `<term> ≜ <precising definition>`, the term the value's own; a realization fact the record does not hold, such as where the domain model lives, is the entry's note.
+- a profile value is `<term> ≜ <precising definition>`, the term the value's own, as the register `cratylic` carries the definition of `context-engineering/cratylism`; a realization fact the record does not hold, such as where the domain model lives, is the entry's note.
 
 The precising definition is carried verbatim but for its first letter, lowercased because it continues a clause, unless its first word is an acronym or is written capitalized in some record's Cratylic name (`Cratylic`).
 
