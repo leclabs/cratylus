@@ -774,12 +774,9 @@ const perSpawn = (body: string) =>
   `⁂ Role\n${body}\n\n⁂ Context\nTrivial no-op task.\n\n${SPAWN_TAIL}`;
 const OMP_SUB = [...SUB_BASE, perSpawn('Do the work.')];
 
-/** The statements that follow a launched agent's definition, and take an identity's place for a
- *  dispatched agent. */
+/** The sentence that follows every cratylus agent's definition at the head of its prompt. */
 const DEFINITION_GOVERNS =
-  'This definition governs where the guidance that follows conflicts with it.';
-const ROLE_GOVERNS =
-  "Your role governs where this prompt's other guidance conflicts with it.";
+  'This definition is your identity, and it governs wherever other guidance in your prompt conflicts with it.';
 
 /** A section a newer omp adds to its template. */
 const HINDSIGHT = '⁂ Hindsight\nRecalled memories are background knowledge.';
@@ -1873,8 +1870,11 @@ describe('omp tool definitions', () => {
         { systemPrompt: SUB_BASE },
         asChild('cartographer'),
       )) as Turn;
-      expect(exact?.systemPrompt).toEqual(identified(ROLE_GOVERNS, SUB_BASE));
+      expect(exact?.systemPrompt).toEqual(
+        identified(LAUNCHED(DEFINITION), SUB_BASE),
+      );
       // With none named exactly, the one named in any case.
+      const foldedDefinition = `You are the agent Cartographer: Charts the estuary.\n\n${BRIEF}`;
       omp.agents = [installed(session.root, 'Cartographer')];
       const folded = (await session.fire(
         'before_agent_start',
@@ -1882,7 +1882,9 @@ describe('omp tool definitions', () => {
         { systemPrompt: SUB_BASE },
         asChild('cartographer'),
       )) as Turn;
-      expect(folded?.systemPrompt).toEqual(identified(ROLE_GOVERNS, SUB_BASE));
+      expect(folded?.systemPrompt).toEqual(
+        identified(LAUNCHED(foldedDefinition), SUB_BASE),
+      );
       // Two declarations share the lowercased name omp hands over: the one whose body the
       // per-spawn `⁂ Role` section carries is the one dispatched.
       omp.agents = [
@@ -1904,7 +1906,7 @@ describe('omp tool definitions', () => {
         asChild('cartographer'),
       )) as Turn;
       expect(ours?.systemPrompt).toEqual([
-        ...identified(ROLE_GOVERNS, SUB_BASE),
+        ...identified(LAUNCHED(DEFINITION), SUB_BASE),
         perSpawn(BRIEF),
       ]);
       // The whole Role body decides: the other declaration's body quoted in an assignment does not.
@@ -1916,7 +1918,7 @@ describe('omp tool definitions', () => {
         asChild('cartographer'),
       )) as Turn;
       expect(quoted?.systemPrompt[0]).toBe(
-        identified(ROLE_GOVERNS, SUB_BASE)[0],
+        identified(LAUNCHED(DEFINITION), SUB_BASE)[0],
       );
     });
 
@@ -2456,8 +2458,8 @@ describe('omp tool definitions', () => {
     }
 
     const LAUNCHED = `${DEFINITION}\n\n${DEFINITION_GOVERNS}`;
-    const NOT_FOUND = (opens: string) =>
-      `cratylus: omp's identity was not found at the head of its system prompt; ${opens} opens it, omp's prompt kept whole after it.`;
+    const NOT_FOUND =
+      "cratylus: omp's identity was not found at the head of its system prompt; the agent's definition opens it, omp's prompt kept whole after it.";
 
     it("delivery/system-prompt: a launched agent's system prompt", async () => {
       omp.runtime.personality = 'default';
@@ -2502,7 +2504,7 @@ describe('omp tool definitions', () => {
       await child.start(prompt);
       const first = await child.turn(prompt);
       expect(first).toEqual([
-        `${ROLE_GOVERNS}${TEMPLATE_REST_NONE}`,
+        `${LAUNCHED}${TEMPLATE_REST_NONE}`,
         ...SUB_BASE.slice(1),
         // omp's per-spawn block, its role included, kept byte for byte.
         perSpawn(BODY),
@@ -2511,11 +2513,12 @@ describe('omp tool definitions', () => {
       ]);
       expect(await child.turn(prompt)).toEqual(first);
       const text = first?.join('\n') ?? '';
-      // The definition is not put before omp's prompt: its body is omp's role, once.
-      expect(text.split(BODY)).toHaveLength(2);
-      expect(text).not.toContain(DEFINITION);
+      // The body appears in the opening definition and in omp's role section.
+      expect(text.split(BODY)).toHaveLength(3);
+      expect(text.split(DEFINITION_GOVERNS)).toHaveLength(2);
       expect(text).not.toContain(IDENTITY);
       for (const kept of [
+        `⁂ Role\n${BODY}`,
         '⁂ Context\nTrivial no-op task.',
         SPAWN_TAIL,
         '# Tool Inventory',
@@ -2568,7 +2571,7 @@ describe('omp tool definitions', () => {
         const sub = [...reworded, spawn];
         await child.start(sub);
         expect(await child.turn(sub), identity).toEqual([
-          `${ROLE_GOVERNS}${rest}`,
+          `${LAUNCHED}${rest}`,
           EVAL_GUIDANCE,
           FOOTER,
           spawn,
@@ -2616,7 +2619,7 @@ describe('omp tool definitions', () => {
       expect(child.notices).toEqual([]);
       expect(child.stderr()).toEqual([]);
       expect(await child.turn(sub)).toEqual([
-        `${ROLE_GOVERNS}${rest}`,
+        `${LAUNCHED}${rest}`,
         ...added,
         spawn,
         ORIENTATION,
@@ -2647,25 +2650,15 @@ describe('omp tool definitions', () => {
           const label = `${caseName}; ${as}; hasUI=${hasUI}`;
           const dispatched = as === 'dispatched';
           const prompt = dispatched ? [...base, perSpawn(BODY)] : [...base];
-          const expected = [
-            dispatched ? ROLE_GOVERNS : LAUNCHED,
-            ...prompt,
-            ORIENTATION,
-            FORM,
-          ];
-          const message = NOT_FOUND(
-            dispatched
-              ? "its role's precedence statement"
-              : "the agent's definition",
-          );
+          const expected = [LAUNCHED, ...prompt, ORIENTATION, FORM];
           const usesStderr = !dispatched && !hasUI;
           const instance = await session(as, { hasUI });
           const expectNotice = (phase: string) => {
             expect(instance.notices, `${label}; ${phase}`).toEqual(
-              usesStderr ? [] : [[message, 'warning']],
+              usesStderr ? [] : [[NOT_FOUND, 'warning']],
             );
             expect(instance.stderr(), `${label}; ${phase}`).toEqual(
-              usesStderr ? [`${message}\n`] : [],
+              usesStderr ? [`${NOT_FOUND}\n`] : [],
             );
           };
 
