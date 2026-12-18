@@ -114,7 +114,8 @@ to drift. A cratylus agent's system prompt is omp's own as omp builds it each tu
 replaced: block 0's first paragraph, up to its first blank line, where it opens with `You are`, found by
 its place and never by its wording, so it holds across omp releases. Every cratylus agent's identity,
 launched or dispatched, becomes its definition, followed by the statement that the definition is its
-identity and governs wherever other guidance in its prompt conflicts with it. Every other block and line
+identity, that any other identity its prompt states names only the platform it runs on, and that the
+definition governs wherever other guidance in its prompt conflicts with it. Every other block and line
 is kept byte for byte, a dispatched agent's per-spawn block among them, its role holding the definition a
 second time. Where block 0 opens with no identity, the replacement is put before it,
 omp's prompt kept whole, and the session start says once that omp's identity was not found (on stderr

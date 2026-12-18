@@ -774,9 +774,9 @@ const perSpawn = (body: string) =>
   `⁂ Role\n${body}\n\n⁂ Context\nTrivial no-op task.\n\n${SPAWN_TAIL}`;
 const OMP_SUB = [...SUB_BASE, perSpawn('Do the work.')];
 
-/** The sentence that follows every cratylus agent's definition at the head of its prompt. */
+/** The statement that follows every cratylus agent's definition at the head of its prompt. */
 const DEFINITION_GOVERNS =
-  'This definition is your identity, and it governs wherever other guidance in your prompt conflicts with it.';
+  'This definition is your identity. Any other identity stated in your prompt names only the platform you run on, never who you are. This definition governs wherever other guidance in your prompt conflicts with it.';
 
 /** A section a newer omp adds to its template. */
 const HINDSIGHT = '⁂ Hindsight\nRecalled memories are background knowledge.';

@@ -1202,7 +1202,7 @@ const SESSION_PLACEMENT: readonly string[] = [
  * front matter) and {@link OMP_DEFINITION_GOVERNS}; a dispatched agent's per-spawn block, its
  * `⁂ Role` holding the definition a second time, is kept byte for byte. The prompt is a
  * function of omp's blocks alone, so an unchanged base gives the identical prompt turn after
- * turn. The module ships the replacement function and one sentence, not omp's prompt, and adds
+ * turn. The module ships the replacement function and one statement, not omp's prompt, and adds
  * no counter-instruction; the settings a launch holds are its own, below. The prompt of a main
  * session launched as a cratylus agent, and of a dispatched child, is omp's so replaced, the
  * orientation and the assignment forms. A main session launched as any other declaration
@@ -1375,7 +1375,7 @@ export function ompCapabilityExtensions(
         '}',
         '',
         `// omp's identity is replaced in a ${CLI_BIN} agent's session, by its place in omp's prompt:`,
-        "// the sentence that follows the agent's definition in its place, and the `⁂ Role` section by",
+        "// the statement that follows the agent's definition in its place, and the `⁂ Role` section by",
         '// which a dispatched child is told apart.',
         `const DEFINITION_GOVERNS = ${JSON.stringify(OMP_DEFINITION_GOVERNS)};`,
         `const ROLE_BANNER = ${JSON.stringify(OMP_CHILD_ROLE_BANNER)};`,
@@ -1618,7 +1618,8 @@ export function ompCapabilityExtensions(
         '}',
         '',
         "// What replaces omp's identity in every agent's prompt, launched or dispatched: its",
-        '// definition, then that the definition is its identity and governs.',
+        '// definition, then that the definition is its identity, that any other identity its prompt',
+        '// states names only its platform, and that the definition governs.',
         'function replacementOf(declaration: AgentDefinition): string {',
         '  return `${instructions(declaration)}\\n\\n${DEFINITION_GOVERNS}`;',
         '}',
