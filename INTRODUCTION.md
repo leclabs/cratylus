@@ -8,7 +8,7 @@ Conventionally, authors express intent in freeform prose, leaving the model to i
 
 **Cratylic Context Design** inverts this convention.
 
-**The pattern:** Express each concept using the name the model already associates with its meaning in the target domain, then add a _precising definition_ for the symmetric difference that remains.
+**The pattern:** Express each concept using the name the model already associates with its meaning in the target domain, with a _precising definition_ for the symmetric difference that remains.
 
 ![An agent's context: terms that point into the model](docs/figures/figure-context.svg)
 

@@ -64,7 +64,7 @@ What that gets you (from [INTRODUCTION.md](./INTRODUCTION.md), the one-page theo
 
 ## Get started (about five minutes)
 
-**1. Install omp** by following [omp's installation guide](https://github.com/can1357/oh-my-pi#install), set up a model provider there, and run omp once. omp is the coding-agent harness the team runs in, and cratylus installs into `~/.cratylus` 
+**1. Install omp** by following [omp's installation guide](https://github.com/can1357/oh-my-pi#install), set up a model provider there, and run omp once. omp is the coding-agent harness the team runs in, and cratylus installs into `~/.cratylus`
 
 **2. Install cratylus.**
 
