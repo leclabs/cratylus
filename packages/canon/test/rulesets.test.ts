@@ -63,7 +63,6 @@ describe('canon rulesets', () => {
       .filter((rule) => 'why' in rule)
       .map((rule) => rule.name);
     expect(withWhy).toEqual([
-      'context-engineering-cratylic-context-design',
       'context-engineering-living-documentation',
       'context-engineering-affirmative-instruction',
       'commit-discipline-own-paths',

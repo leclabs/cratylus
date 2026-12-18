@@ -11,7 +11,6 @@ export const contextEngineering: Ruleset = {
       name: 'context-engineering-cratylic-context-design',
       description: 'Context is authored by Cratylic context design.',
       statement: statementOf('context-engineering/cratylic-context-design'),
-      why: 'A term already carries most of its concept, so the context carries only what the term leaves out.',
     },
     {
       name: 'context-engineering-maxim-of-quantity',
