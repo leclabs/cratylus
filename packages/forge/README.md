@@ -110,19 +110,15 @@ declaration as dispatch resolves it for a child: its text, model, effort,
 `read-summarize`, `advisor` and `prewalk`, and no default personality. Where omp's own dispatch drops
 what the declaration says, launch holds what it says — a known omp limitation: `read-summarize: true`
 turns summarised reads on (omp's dispatch applies only `false`). One definition, no launcher, nothing
-to drift. The definition opens the system prompt of a cratylus agent, launched or dispatched, and
-omp's own prompt follows it as omp builds it each turn, kept by concern: every capability omp's prompt
-makes the agent aware of stays and none of omp's persona or constraints on the agent does (what those
-constraints meant reaches the agent through cratylus's rules and its role). The classification follows
-omp's own structure, so it holds across omp releases, judged against omp 19.4.3, and it judges every
-line that release can render under any setting, so a user's settings never trigger a notice: omp's head
-(but its rendering lines), its `Workflow`, `Delivery` and `Critical` sections, the `General`,
-`Exploration` and `Delegation` headings of `Tool Policy`, the critical element after the project
-context and, in a dispatched child, the `Role` section and the constraining lines of `Peers` and
-`Completion` (in either of its branches) are removed, and the lines of capability text that carried a
-constraint are reworded. A block, section, heading, element or line the classification has not
-classified is kept as omp wrote it and named once, in one message at session start (on stderr where omp
-has no UI). Every turn carries the handover form of each agent that takes a
+to drift. A cratylus agent's system prompt is omp's own as omp builds it each turn, its identity
+replaced: block 0's first paragraph, up to its first blank line, where it opens with `You are`, found by
+its place and never by its wording, so it holds across omp releases. A launched agent's identity becomes
+its definition, followed by the statement that the definition governs where the guidance that follows
+conflicts with it; a dispatched agent's, whose definition omp already places as its role, becomes the
+statement that its role governs where the prompt's other guidance conflicts with it. Every other block
+and line is kept byte for byte. Where block 0 opens with no identity, the replacement is put before it,
+omp's prompt kept whole, and the session start says once that omp's identity was not found (on stderr
+where a main session has no UI). Every turn carries the handover form of each agent that takes a
 typed one. The extension records nothing of a dispatch or its return.
 
 ## The harness adapter port
